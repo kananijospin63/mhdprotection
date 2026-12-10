@@ -8,6 +8,7 @@ build/
 # : aucun .env n'est publie sur le depot distant.
 
 *.log
+*.dump
 npm-debug.log*
 .DS_Store
 Thumbs.db

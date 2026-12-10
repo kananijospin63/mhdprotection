@@ -51,12 +51,13 @@ const base = databaseUrl
       ...shared,
     };
 
-// TLS : on l'active des que DATABASE_URL est utilisee, en production,
-// ou explicitement via DB_SSL=true.
+// TLS : actif avec DATABASE_URL (hebergeur distant), ou explicitement via
+// DB_SSL=true. En production sans DATABASE_URL, SSL est actif **par defaut**
+// mais un DB_SSL=false explicite doit gagner : le PostgreSQL installe sur un
+// cPanel est souvent local et sans TLS, et les migrations echoueraient sinon.
+const dbSsl = String(process.env.DB_SSL || '').toLowerCase();
 const sslEnabled =
-  databaseUrl.length > 0 ||
-  String(process.env.DB_SSL).toLowerCase() === 'true' ||
-  process.env.NODE_ENV === 'production';
+  databaseUrl.length > 0 || dbSsl === 'true' || (dbSsl === '' && process.env.NODE_ENV === 'production');
 
 if (sslEnabled) {
   base.dialectOptions = { ssl: { require: true, rejectUnauthorized: false } };

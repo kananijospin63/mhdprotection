@@ -4,6 +4,9 @@ build/
 .env
 .env.*
 !.env.example
+# Tous les fichiers d'environnement restent locaux (y compris .env.development)
+# : aucun .env n'est publie sur le depot distant.
+
 *.log
 npm-debug.log*
 .DS_Store

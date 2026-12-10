@@ -4,19 +4,26 @@ import axios from 'axios';
 const TOKEN_STORAGE_KEY = 'mhdp_admin_token';
 
 /**
- * En production, l'API est servie sur la **même origine** que le site :
- * `vercel.json` réécrit `/api/*`, `/uploads/*` et `/qrcodes/*` vers le service
- * Render. Une requête same-origin ne déclenche aucun contrôle CORS, donc le
- * site fonctionne quel que soit le domaine attribué (domaine Vercel, domaine
- * personnalisé, URL de prévisualisation) sans rien configurer côté Render.
+ * Origine de l'API.
  *
- * `VITE_API_URL` reste prioritaire si elle est définie (développement local ou
- * API dédiée). Si elle pointe vers une adresse morte, la première lecture en
- * échec bascule automatiquement sur la même origine.
+ * `VITE_API_URL` est la source de vérité (voir `frontend/.env`) :
+ *   - production : `https://api.mhdprotection.org/api` (API sur un sous-domaine) ;
+ *   - développement : `http://localhost:5000/api`.
+ *
+ * Si elle est vide, on retombe sur `/api` (même origine), ce qui n'est valable
+ * que si un reverse proxy sert l'API sur le domaine du site. Sur un hébergement
+ * Apache statique (public_html), laisser la variable vide renvoie 404 : c'est
+ * pourquoi `.env` et `.env.example` la renseignent explicitement.
  */
 const SAME_ORIGIN_BASE = '/api';
 
 const configuredBaseUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+/**
+ * Origine explicite des fichiers servis par l'API (`/uploads/...`, `/qrcodes/...`).
+ * Facultative : par défaut, elle se déduit de l'URL de l'API.
+ */
+const configuredAssetUrl = (import.meta.env.VITE_ASSET_URL || '').trim().replace(/\/+$/, '');
 
 const initialBaseUrl =
   configuredBaseUrl || (import.meta.env.DEV ? 'http://localhost:5000/api' : SAME_ORIGIN_BASE);
@@ -40,18 +47,25 @@ function apiOrigin() {
 /**
  * Origine des fichiers (`/uploads/...`, `/qrcodes/...`).
  *
- * En production le build est servi par le meme domaine que l'API : `vercel.json`
- * reecrit `/uploads/*` et `/qrcodes/*` vers Render. Passer par l'origine de la
- * page permet de servir directement les fichiers presents dans le build, sans
- * aller-retour vers Render (ni attente de reveil du service).
+ * Les images téléversées sont stockées en base PostgreSQL et servies par
+ * `GET /uploads/<nom>` : elles vivent donc sur l'API, jamais sur le domaine du
+ * site. Utiliser `window.location.origin` ici (comportement précédent) cassait
+ * toutes les images dès que le frontend et l'API ne partageaient plus le même
+ * domaine — c'est exactement le cas avec public_html + api.mhdprotection.org.
  *
- * En developpement, Vite ne sert pas ces dossiers : il faut viser l'API.
+ * Ordre de résolution :
+ *   1. `VITE_ASSET_URL` si elle est renseignée (CDN, stockage objet) ;
+ *   2. l'origine déduite de `VITE_API_URL` ;
+ *   3. même origine en dernier recours (API servie sous `/api` par un proxy).
  */
 function assetOrigin() {
-  if (!import.meta.env.DEV && typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin;
-  }
-  return apiOrigin();
+  if (configuredAssetUrl) return configuredAssetUrl;
+
+  const origin = apiOrigin();
+  if (origin) return origin;
+
+  // API en same-origin (`/api`) : les fichiers sont sur l'origine de la page.
+  return typeof window !== 'undefined' ? window.location?.origin || '' : '';
 }
 
 /** Résout une URL de fichier renvoyée par l'API en URL affichable. */
@@ -128,9 +142,15 @@ api.interceptors.response.use(
 
     // Repli same-origin, uniquement sur les lectures (aucun risque de double
     // envoi d'un formulaire) et une seule fois par requête.
+    //
+    // Le repli n'est proposé que si AUCUNE URL n'a été configurée : avec une
+    // `VITE_API_URL` explicite (cas de la production cPanel), basculer sur
+    // `/api` transformerait une panne d'API en 404 silencieux servi par Apache,
+    // ce qui masquerait la vraie erreur.
     const shouldFallback =
       Boolean(config) &&
       !config.__sameOriginRetry &&
+      !configuredBaseUrl &&
       activeBaseUrl !== SAME_ORIGIN_BASE &&
       method === 'get' &&
       isApiUnreachable(error);

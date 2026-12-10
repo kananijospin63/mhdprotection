@@ -12,6 +12,7 @@ export default function ContactPage() {
 
   // Les libellés de canal sont traduits ici : la valeur (adresse, courriel,
   // téléphone) reste identique dans les deux langues.
+  // Deux sièges : chaque adresse est listée séparément pour rester lisible.
   const channels = [
     {
       icon: 'bi-envelope',
@@ -25,7 +26,11 @@ export default function ContactPage() {
       value: ORGANIZATION.phone,
       href: `tel:${ORGANIZATION.phone.replace(/\s/g, '')}`,
     },
-    { icon: 'bi-geo-alt', label: t('contact.address'), value: ORGANIZATION.address },
+    ...ORGANIZATION.seats.map((seat) => ({
+      icon: 'bi-geo-alt',
+      label: `${t('contact.seatLabel')} — ${seat.city}`,
+      value: seat.address,
+    })),
   ];
 
   return (
@@ -56,6 +61,13 @@ export default function ContactPage() {
                   </li>
                 ))}
               </ul>
+
+              {/* Note de presence : precise que les deux sieges travaillent
+                  avec les acteurs engages dans la protection. */}
+              <div className="contact-seats-note mt-4">
+                <h2 className="h6 mb-2">{t('contact.presenceTitle')}</h2>
+                <p className="small text-mhdp-muted mb-0">{t('contact.presenceText')}</p>
+              </div>
 
               {/* La carte est placee juste sous le bloc des coordonnees :
                   elle reste immediatement visible sous l'adresse. */}

@@ -7,6 +7,23 @@ export const ORGANIZATION = {
   phone: '+243 998 591 642',
   address:
     'N°30, Av. Kalehe, quartier Nyalukemba, commune d’Ibanda, ville de Bukavu.',
+  // Deux sieges : Bukavu (siege historique) et Goma. `address` ci-dessus reste
+  // l'adresse de reference (carte, pied de page) ; `seats` sert aux pages qui
+  // detaillent les implantations (accueil, a propos, contact).
+  seats: [
+    {
+      id: 'bukavu',
+      city: 'Bukavu',
+      address:
+        'N°30, Av. Kalehe, quartier Nyalukemba, commune d’Ibanda, ville de Bukavu.',
+    },
+    {
+      id: 'goma',
+      city: 'Goma',
+      address:
+        'N°148, Av. Lac Kivu, quartier Himbi, commune de Goma, ville de Goma.',
+    },
+  ],
   // Siege de la mission : requete de recherche cartographique et coordonnees
   // (Bukavu, quartier Nyalukemba, commune d'Ibanda).
   mapQuery: 'Avenue Kalehe, Nyalukemba, Ibanda, Bukavu, République démocratique du Congo',
@@ -197,19 +214,19 @@ export const MISSION_PILLARS = [
   {
     icon: 'bi-compass',
     title: 'Notre mission',
-    text: 'Protéger les personnes vulnérables, défendre leur dignité et favoriser leur insertion dans la société.',
+    text: 'La mission de MHDP Asbl consiste à sauver des vies, à protéger la dignité humaine et à renforcer la résilience des populations vulnérables ou affectées par les crises en République démocratique du Congo, au moyen d’interventions intégrées en sécurité alimentaire et nutrition, protection et accès à des abris sûrs et dignes, conduites dans le respect des principes humanitaires, de la participation communautaire et de la redevabilité.',
     en: {
       title: 'Our mission',
-      text: 'Protect vulnerable people, defend their dignity and support their integration into society.',
+      text: 'MHDP Asbl’s mission is to save lives, protect human dignity and strengthen the resilience of populations that are vulnerable or affected by crises in the Democratic Republic of the Congo, through integrated interventions in food security and nutrition, protection and access to safe and dignified shelter, carried out in respect for humanitarian principles, community participation and accountability.',
     },
   },
   {
     icon: 'bi-eye',
     title: 'Notre vision',
-    text: 'Un monde où chaque personne jouit de ses droits fondamentaux, dans la sécurité et le respect.',
+    text: 'MHDP Asbl œuvre pour un monde où chaque personne, sans discrimination, vit dans la dignité, est protégée contre les risques et les violences, et dispose d’un accès durable à une alimentation suffisante et nutritive ainsi qu’à un abri sûr et digne.',
     en: {
       title: 'Our vision',
-      text: 'A world where every person enjoys their fundamental rights, in safety and respect.',
+      text: 'MHDP Asbl works for a world where every person, without discrimination, lives in dignity, is protected against risks and violence, and has sustainable access to sufficient and nutritious food as well as safe and dignified shelter.',
     },
   },
   {

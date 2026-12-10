@@ -5,9 +5,12 @@ Stratégie à mettre en œuvre lors du développement.
 ## Mise en œuvre (phases 1 à 4)
 - ✅ `env.js` valide les variables obligatoires et impose `JWT_SECRET` ≥ 32 caractères en production.
 - ✅ `helmet` activé, `x-powered-by` désactivé, `trust proxy` en production.
-- ✅ CORS restreint à `CLIENT_URL` (liste séparée par virgules), **plus les URL
-  `*.vercel.app`** (activées par défaut : le domaine d'un projet Vercel change à
-  chaque déploiement) ; toute autre origine → `403`.
+- ✅ CORS restreint à une liste blanche : origines par défaut du projet
+  (`localhost:5173`, `127.0.0.1:5173`, `https://mhdprotection.org`,
+  `https://www.mhdprotection.org`) **plus** `CLIENT_URL` et `FRONTEND_URL`
+  (listes séparées par des virgules) ; toute autre origine → `403`.
+  Aucune origine générique de type `*.domaine.com` n'est acceptée : chaque
+  origine autorisée doit être nommée explicitement.
 - ✅ Corps JSON/URL-encodé limité à 1 Mo.
 - ✅ Erreurs normalisées : aucune trace ni message interne renvoyé en production.
 - ✅ Statiques `uploads/` et `qrcodes/` servis avec `index: false`.
@@ -132,7 +135,7 @@ par une revue de code fichier par fichier. Voir `backend/tests/README.md` pour l
 | Validation côté serveur (422 + erreurs par champ) | conforme |
 | Uploads : liste blanche MIME, taille, noms régénérés, anti-évasion de chemin | conforme |
 | Helmet : CSP `default-src 'self'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy` | conforme |
-| `X-Powered-By` masqué, CORS par liste blanche (+ `*.vercel.app`) | conforme |
+| `X-Powered-By` masqué, CORS par liste blanche (origines du projet + `CLIENT_URL` / `FRONTEND_URL`) | conforme |
 | Traversée de répertoire (4 charges utiles), `/.env`, listing `qrcodes` | 6/6 bloqués |
 | Limitation de débit : 429 + `Retry-After` (`/contact`, connexion) | conforme |
 | Fuite de secret dans une réponse (mot de passe, hash, `JWT_SECRET`, DSN, pile) | aucune |

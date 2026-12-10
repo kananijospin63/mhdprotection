@@ -91,7 +91,9 @@ export default function DonationPage() {
                 <i className="bi bi-send me-2" aria-hidden="true" />
                 {t('don.ctaButton')}
               </Link>
-              <Link to="/a-propos" className="btn btn-mhdp-ghost">
+              {/* Le libelle est « Nos domaines » : il doit ouvrir la page des
+                  domaines, pas la presentation de l'organisation. */}
+              <Link to="/domaines" className="btn btn-mhdp-ghost">
                 {t('about.ctaDomains')}
               </Link>
             </div>

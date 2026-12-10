@@ -4,6 +4,7 @@
 // repères, « qui sommes-nous », histoire, ce que nous faisons, valeurs,
 // domaines, puis appel à l'action. Les textes et les couleurs restent ceux de
 // MHDP ; seules la mise en page et l'ordre des blocs changent.
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import EngagementBand from '../../components/public/EngagementBand.jsx';
 import PageHeader from '../../components/public/PageHeader.jsx';
@@ -89,8 +90,14 @@ export default function AboutPage() {
                   <dt className="col-5 text-mhdp-muted fw-normal">{t('about.briefName')}</dt>
                   <dd className="col-7 mb-2">{ORGANIZATION.fullName}</dd>
 
-                  <dt className="col-5 text-mhdp-muted fw-normal">{t('about.briefSeat')}</dt>
-                  <dd className="col-7 mb-2">{ORGANIZATION.address}</dd>
+                  {ORGANIZATION.seats.map((seat) => (
+                    <Fragment key={seat.id}>
+                      <dt className="col-5 text-mhdp-muted fw-normal">
+                        {t('about.briefSeat')} — {seat.city}
+                      </dt>
+                      <dd className="col-7 mb-2">{seat.address}</dd>
+                    </Fragment>
+                  ))}
 
                   <dt className="col-5 text-mhdp-muted fw-normal">{t('about.briefEmail')}</dt>
                   <dd className="col-7 mb-2">

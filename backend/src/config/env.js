@@ -12,9 +12,9 @@ dotenv.config({ path: path.join(backendRoot, '.env') });
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
 
-// Neon (et la plupart des hebergeurs PostgreSQL) fournit une URL unique
-// `postgresql://user:password@host/db?sslmode=require`. Elle est acceptee en
-// priorite ; sinon les variables DB_* separees restent utilisees.
+// PostgreSQL managé : une seule URL de connexion
+// `postgresql://user:password@host:5432/db?sslmode=require`. Elle est acceptee
+// en priorite ; sinon les variables DB_* separees restent utilisees.
 const databaseUrl = (process.env.DATABASE_URL || '').trim();
 
 function toInteger(value, fallback) {
@@ -40,6 +40,51 @@ function parseDatabaseUrl(value) {
   };
 }
 
+/** Decoupe une liste separee par des virgules en origines normalisees. */
+function splitOrigins(value) {
+  return String(value || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+/**
+ * Origines toujours acceptees, quel que soit l'environnement.
+ *
+ * - `localhost:5173` / `127.0.0.1:5173` : serveur de developpement Vite.
+ * - `mhdprotection.org` et `www.` : domaine de production du frontend
+ *   (public_html / cPanel). Les lister ici evite un 403 « Origine non
+ *   autorisee » si `CLIENT_URL` est incomplet apres une migration.
+ *
+ * Une origine supplementaire (previsualisation, domaine temporaire) s'ajoute
+ * via `CLIENT_URL` ou `FRONTEND_URL`, sans toucher au code.
+ */
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'https://mhdprotection.org',
+  'https://www.mhdprotection.org',
+];
+
+const allowedOrigins = [
+  ...new Set([
+    ...DEFAULT_ALLOWED_ORIGINS,
+    ...splitOrigins(process.env.CLIENT_URL),
+    ...splitOrigins(process.env.FRONTEND_URL),
+  ]),
+];
+
+/**
+ * Port d'ecoute.
+ *
+ * Sur un hebergement cPanel avec Phusion Passenger, `PORT` peut contenir le
+ * chemin d'un socket Unix (`/tmp/passenger.xxx/socket`) et non un nombre.
+ * `app.listen()` accepte une chaine : on la transmet telle quelle au lieu de
+ * retomber silencieusement sur 5000, ce qui rendrait l'application injoignable.
+ */
+const rawPort = String(process.env.PORT || '').trim();
+const port = rawPort && !/^\d+$/.test(rawPort) ? rawPort : toInteger(rawPort, 5000);
+
 const parsedDatabaseUrl = databaseUrl ? parseDatabaseUrl(databaseUrl) : null;
 
 const REQUIRED_VARIABLES = parsedDatabaseUrl
@@ -62,19 +107,48 @@ if (isProduction && process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET doit contenir au moins 32 caractères en production.');
 }
 
+/**
+ * Avertissements (non bloquants) : une URL publique restee sur localhost produit
+ * des QR Codes, un sitemap et des URL canoniques faux, sans empecher le serveur
+ * de demarrer. On les signale au moment du deploiement.
+ */
+if (isProduction) {
+  const LOCAL_HOST = /(^https?:\/\/)(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i;
+  [
+    ['PUBLIC_URL', process.env.PUBLIC_URL],
+    ['CLIENT_URL', process.env.CLIENT_URL],
+    ['API_PUBLIC_URL', process.env.API_PUBLIC_URL],
+  ].forEach(([name, value]) => {
+    if (value && LOCAL_HOST.test(value)) {
+      console.warn(`[config] ${name} contient encore une adresse de developpement : ${value}`);
+    }
+  });
+
+  if (!process.env.PUBLIC_URL) {
+    console.warn('[config] PUBLIC_URL est absent : les QR Codes utiliseront CLIENT_URL.');
+  }
+}
+
 export const env = {
   nodeEnv,
   isProduction,
   isTest: nodeEnv === 'test',
-  port: toInteger(process.env.PORT, 5000),
+  // Nombre (dev, hebergeurs classiques) ou chemin de socket (Passenger/cPanel).
+  port: port,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   publicUrl: process.env.PUBLIC_URL || process.env.CLIENT_URL || 'http://localhost:5173',
-  // Autorise les URL Vercel (`*.vercel.app`) en plus de CLIENT_URL.
-  // Actif par defaut : le domaine d'un projet Vercel change (alias de projet,
-  // URL de previsualisation generee a chaque push). Sans cela, chaque nouveau
-  // domaine renvoie 403 « Origine non autorisee » et le site parait hors ligne.
-  // Un domaine personnalise doit, lui, etre ajoute a CLIENT_URL.
-  allowVercelPreviews: toBoolean(process.env.ALLOW_VERCEL_PREVIEWS, true),
+  // URL publique de l'API elle-meme. Sert aux URL de rappel OAuth (Google Search
+  // Console), qui doivent pointer vers l'API et non vers le site statique.
+  // Par defaut : PUBLIC_URL (utile quand l'API est servie sous le meme domaine).
+  apiPublicUrl:
+    (process.env.API_PUBLIC_URL || '').trim().replace(/\/+$/, '') ||
+    (process.env.PUBLIC_URL || process.env.CLIENT_URL || 'http://localhost:5173').replace(
+      /\/+$/,
+      ''
+    ),
+  // Liste finale des origines acceptees par CORS : valeurs par defaut du projet
+  // + CLIENT_URL + FRONTEND_URL (virgules). Calculee une seule fois au demarrage.
+  allowedOrigins,
 
   db: {
     host: parsedDatabaseUrl?.host || process.env.DB_HOST,
@@ -84,8 +158,8 @@ export const env = {
     password: parsedDatabaseUrl?.password || process.env.DB_PASSWORD,
 
     logging: toBoolean(process.env.DB_LOGGING, false),
-    // Neon impose TLS : une DATABASE_URL implique donc SSL. Sinon, SSL est actif
-    // en production et pilotable par DB_SSL en developpement.
+    // Une DATABASE_URL implique TLS (la plupart des PostgreSQL manages l'imposent).
+    // Sinon, SSL est actif en production et pilotable par DB_SSL en developpement.
     ssl: parsedDatabaseUrl ? true : toBoolean(process.env.DB_SSL, isProduction),
   },
 

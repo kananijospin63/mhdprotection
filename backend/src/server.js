@@ -18,8 +18,18 @@ async function start() {
   }
 
   server = app.listen(env.port, () => {
-    console.log(`[api] MHDP démarré sur http://localhost:${env.port} (${env.nodeEnv})`);
-    console.log(`[api] santé : http://localhost:${env.port}/api/health`);
+    // Avec Passenger (cPanel), `PORT` est le chemin d'un socket Unix : l'URL
+    // http n'a alors aucun sens, on affiche la cible telle quelle.
+    const target =
+      typeof env.port === 'number'
+        ? `http://localhost:${env.port}`
+        : `socket ${env.port}`;
+    console.log(`[api] MHDP démarré sur ${target} (${env.nodeEnv})`);
+    if (typeof env.port === 'number') {
+      console.log(`[api] santé : http://localhost:${env.port}/api/health`);
+    }
+    console.log(`[api] origines autorisées (CORS) : ${env.allowedOrigins.join(', ')}`);
+    console.log(`[api] URL publique utilisée pour les QR Codes : ${env.publicUrl}`);
   });
 }
 

@@ -1,9 +1,9 @@
 // Téléversement d'images (Multer) : types contrôlés, taille limitée, noms régénérés.
 // Aucun nom de fichier fourni par le client n'est réutilisé tel quel.
 //
-// Les octets sont conservés dans PostgreSQL (`fichiers`) et non sur le disque :
-// le système de fichiers de Render est éphémère, un redéploiement effaçait
-// toutes les photos et les cartes du site affichaient une image cassée.
+// Les octets sont conserves dans PostgreSQL (`fichiers`) et non sur le disque :
+// le systeme de fichiers d'un conteneur est ephemere, un redeploiement effacait
+// toutes les photos et les cartes du site affichaient une image cassee.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,7 @@ const MIME_TO_EXTENSION = {
 
 export const ALLOWED_IMAGE_MIME_TYPES = Object.keys(MIME_TO_EXTENSION);
 
-// `resolve` accepte aussi un chemin absolu (disque persistant Render).
+// `resolve` accepte aussi un chemin absolu (disque persistant de l'hebergeur).
 const uploadRoot = path.resolve(env.backendRoot, env.upload.dir);
 
 function imageFileFilter(_req, file, callback) {

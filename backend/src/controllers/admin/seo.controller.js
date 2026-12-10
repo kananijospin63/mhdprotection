@@ -97,9 +97,11 @@ export const getGscAuthUrl = asyncHandler(async (req, res) => {
 export const gscCallback = asyncHandler(async (req, res) => {
   const code = toTrimmedString(req.query.code);
   if (!code) return res.status(400).send('Code OAuth manquant.');
+  // Le rappel doit revenir sur l'API (sous-domaine), pas sur le site statique :
+  // `API_PUBLIC_URL` sinon `PUBLIC_URL`.
   const redirectUri =
     toTrimmedString(req.query.redirectUri) ||
-    new URL('/api/seo/gsc/callback', `${env.publicUrl}`).toString();
+    new URL('/api/seo/gsc/callback', `${env.apiPublicUrl}`).toString();
   await seo.completeGscOAuth(code, redirectUri);
   return res
     .type('html')

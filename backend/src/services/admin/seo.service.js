@@ -42,14 +42,53 @@ function escapeXml(value) {
     .replace(/'/g, '&apos;');
 }
 
+/**
+ * Base absolue des URL du site (sitemap, canoniques, donnees structurees).
+ *
+ * `PUBLIC_URL` (ou le `siteUrl` du tableau de bord SEO) fait foi. En production,
+ * un repli sur `http://localhost:5173` publierait un sitemap et des balises
+ * canoniques pointant vers localhost : le site disparaitrait des moteurs.
+ * On prefere alors une base vide (URL relatives) et un avertissement explicite.
+ */
 function publicBase(settings) {
   const configured = (settings?.siteUrl || env.publicUrl || '').trim().replace(/\/+$/, '');
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(configured);
+
+  if (configured && !isLocal) return configured;
+
+  if (env.isProduction) {
+    console.warn(
+      '[seo] PUBLIC_URL absent ou local : le sitemap et les URL canoniques seront relatifs.'
+    );
+    return '';
+  }
+
   return configured || 'http://localhost:5173';
 }
 
 function absoluteUrl(base, path = '/') {
   if (/^https?:\/\//i.test(path)) return path;
+  // Sans base absolue, on renvoie un chemin relatif plutot qu'une URL fausse.
+  if (!base) return path.startsWith('/') ? path : `/${path}`;
   return `${base}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
+/**
+ * URL publique d'un visuel.
+ *
+ * Les fichiers televerses ne sont PAS dans le build statique : ils sont
+ * conserves dans PostgreSQL et servis par `GET /uploads/:nom` de l'API.
+ * Les résoudre contre le domaine du site (`PUBLIC_URL`) produirait des images
+ * Open Graph en 404 sur Facebook, WhatsApp et Google. Les visuels du site
+ * (hero, logo) restent, eux, sur le domaine public.
+ */
+function assetUrl(value, base) {
+  if (!value) return undefined;
+  if (/^https?:\/\//i.test(value)) return value;
+  if (/^\/?(?:uploads|qrcodes)\//i.test(value)) {
+    return absoluteUrl(env.apiPublicUrl || base, value);
+  }
+  return absoluteUrl(base, value);
 }
 
 function stripSecrets(values) {
@@ -441,10 +480,20 @@ export async function buildSitemap() {
 export async function getRobots() {
   const settings = await getSettings();
   const base = publicBase(settings);
+  const sitemapUrl = absoluteUrl(base, '/sitemap.xml');
   const body = (settings.robotsTxt || '').trim();
-  const sitemapLine = `Sitemap: ${absoluteUrl(base, '/sitemap.xml')}`;
-  const withSitemap = body.toLowerCase().includes('sitemap:') ? body : `${body}\n\n${sitemapLine}\n`;
-  return withSitemap.endsWith('\n') ? withSitemap : `${withSitemap}\n`;
+
+  // La directive `Sitemap:` doit contenir une URL ABSOLUE. Le texte enregistre
+  // en base contient souvent `Sitemap: /sitemap.xml` (relatif) : on retire donc
+  // toute ligne existante avant de reecrire l'URL complete, sinon les robots
+  // ignorent le sitemap sans message d'erreur.
+  const lines = body.split('\n').filter((line) => !/^\s*sitemap\s*:/i.test(line));
+  const result = [...lines, '', `Sitemap: ${sitemapUrl}`]
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return `${result}\n`;
 }
 
 export async function updateRobots(txt) {
@@ -489,7 +538,7 @@ export async function getStructuredData(path = '/') {
       mainEntityOfPage: absoluteUrl(base, path),
       author: { '@type': 'Organization', name: org.name },
       publisher: { '@id': `${base}/#organization` },
-      image: publication.imageCouverture ? absoluteUrl(base, publication.imageCouverture) : undefined,
+      image: publication.imageCouverture ? assetUrl(publication.imageCouverture, base) : undefined,
     });
     nodes.push({
       '@type': 'BreadcrumbList',
@@ -557,7 +606,9 @@ export async function getSiteMetadata(rawPath = '/') {
     page?.ogImage ||
     settings.defaultOgImage ||
     settings.defaultTwitterImage ||
-    null;
+    // Visuel du build statique : présent dans dist/, donc toujours valable
+    // pour le partage des pages sans image de couverture.
+    '/hero-1.webp';
   const indexable =
     settings.indexingEnabled !== false &&
     page?.indexable !== false &&
@@ -582,7 +633,7 @@ export async function getSiteMetadata(rawPath = '/') {
     og: {
       title: publicationSeo?.seo?.ogTitle || page?.ogTitle || title,
       description: publicationSeo?.seo?.ogDescription || page?.ogDescription || description,
-      image: image ? absoluteUrl(base, image) : null,
+      image: image ? assetUrl(image, base) : null,
       type: publicationSeo ? 'article' : 'website',
       url: absoluteUrl(base, path),
       locale: 'fr_FR',
@@ -591,7 +642,11 @@ export async function getSiteMetadata(rawPath = '/') {
       card: publicationSeo?.seo?.twitterCard || 'summary_large_image',
       title: publicationSeo?.seo?.twitterTitle || title,
       description: publicationSeo?.seo?.twitterDescription || description,
-      image: publicationSeo?.seo?.twitterImage || (image ? absoluteUrl(base, image) : null),
+      image: publicationSeo?.seo?.twitterImage
+        ? assetUrl(publicationSeo.seo.twitterImage, base)
+        : image
+          ? assetUrl(image, base)
+          : null,
       site: settings.twitterHandle || null,
     },
     jsonLd: await getStructuredData(path),

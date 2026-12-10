@@ -95,7 +95,7 @@ try {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: process.env.MHDP_TEST_EMAIL || 'admin@mhdp.org',
-          password: process.env.MHDP_TEST_PASSWORD || '0022+',
+          password: process.env.MHDP_TEST_PASSWORD || 'change_me',
         }),
       });
       const json = await reponse.json();

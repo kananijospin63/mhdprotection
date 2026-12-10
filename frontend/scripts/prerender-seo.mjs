@@ -9,7 +9,10 @@ import path from 'node:path';
 
 const distDir = path.resolve('dist');
 const indexPath = path.join(distDir, 'index.html');
-const apiBase = (process.env.SEO_API_URL || 'https://imhdpffinal.onrender.com/api').replace(/\/+$/, '');
+// API interrogée pour récupérer les métadonnées réelles. Surchargeable par
+// SEO_API_URL (utile pour pré-rendre depuis un backend local) ; à défaut, on
+// vise l'API de production. Aucune ancienne URL d'hébergeur n'est conservée.
+const apiBase = (process.env.SEO_API_URL || 'https://api.mhdprotection.org/api').replace(/\/+$/, '');
 const snapshotPath = path.resolve('seo-snapshot.json');
 
 const STATIC_PATHS = [
@@ -33,6 +36,42 @@ function escapeHtml(value) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+/*
+ * `index.html` contient des valeurs SEO génériques (description, robots,
+ * og:type, twitter:card…). Sans ce nettoyage, le pré-rendu AJOUTAIT ses propres
+ * balises à la suite : chaque page finissait avec deux `<meta name="description">`,
+ * dont la première — générique — était celle utilisée par Google et les réseaux
+ * sociaux. On retire donc les valeurs par défaut avant d'injecter les nôtres.
+ */
+const DEFAULT_META_KEYS = [
+  'description',
+  'keywords',
+  'robots',
+  'og:title',
+  'og:description',
+  'og:image',
+  'og:type',
+  'og:url',
+  'og:locale',
+  'og:site_name',
+  'twitter:card',
+  'twitter:title',
+  'twitter:description',
+  'twitter:image',
+  'twitter:site',
+];
+
+function stripDefaultSeoTags(html) {
+  const keys = DEFAULT_META_KEYS.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const meta = new RegExp(
+    `^\\s*<meta\\s+[^>]*(?:name|property)="(?:${keys})"[^>]*>\\s*$`,
+    'gim'
+  );
+  const canonical = /^\s*<link\s+[^>]*rel="canonical"[^>]*>\s*$/gim;
+  const jsonLd = /^\s*<script\s+[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*$/gim;
+  return html.replace(meta, '\n').replace(canonical, '\n').replace(jsonLd, '\n');
 }
 
 function buildTags(metadata) {
@@ -74,7 +113,9 @@ async function fetchJson(url) {
 }
 
 async function main() {
-  const template = await fs.readFile(indexPath, 'utf8');
+  // Une seule fois pour toutes les pages : on part d'un HTML sans métadonnées
+  // génériques, puis chaque page reçoit exactement les siennes.
+  const template = stripDefaultSeoTags(await fs.readFile(indexPath, 'utf8'));
   const snapshot = JSON.parse(await fs.readFile(snapshotPath, 'utf8').catch(() => '{}'));
   let paths = [...new Set([...STATIC_PATHS, ...Object.keys(snapshot)])];
 

@@ -2,7 +2,12 @@
 import { Link } from 'react-router-dom';
 import PageHeader from '../../components/public/PageHeader.jsx';
 import { useI18n } from '../../i18n/LanguageContext.jsx';
-import { APPROACH_STEPS, DOMAIN_DETAILS, pageIntro } from '../../utils/content.js';
+import {
+  APPROACH_STEPS,
+  DOMAIN_DETAILS,
+  OTHER_DOMAINS,
+  pageIntro,
+} from '../../utils/content.js';
 import { localized } from '../../utils/constants.js';
 
 export default function DomainesPage() {
@@ -37,6 +42,24 @@ export default function DomainesPage() {
                 </div>
               );
             })}
+          </div>
+
+          {/* Domaines complementaires : presentes comme une liste de themes
+              plutot que comme des axes de programme. */}
+          <div className="all-domains mt-5" id="tous-nos-domaines">
+            <div className="all-domains-head">
+              <span className="section-eyebrow">{t('domains.allEyebrow')}</span>
+              <h2 className="section-title">{t('domains.allTitle')}</h2>
+              <p className="section-lead mb-0">{t('domains.allLead')}</p>
+            </div>
+            <ul className="domain-chips">
+              {OTHER_DOMAINS.map((domain) => (
+                <li key={domain.title}>
+                  <i className="bi bi-check2" aria-hidden="true" />
+                  <span>{localized(domain, 'title', lang)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>

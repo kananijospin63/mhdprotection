@@ -20,12 +20,12 @@ export const PAGE_INTROS = {
   domaines: {
     eyebrow: 'Domaines d’intervention',
     title: 'Nos axes d’action',
-    lead: 'Nos interventions s’organisent autour de la protection, de la promotion de la dignité et du renforcement des capacités locales.',
+    lead: 'Nos interventions s’organisent autour de la protection et de la dignité humaine.',
     image: '/hero-2.webp',
     en: {
       eyebrow: 'Areas of intervention',
       title: 'Our areas of action',
-      lead: 'Our work is organised around protection, the promotion of dignity and the strengthening of local capacities.',
+      lead: 'Our work is organised around protection and human dignity.',
     },
   },
   projets: {
@@ -99,12 +99,10 @@ export function pageIntro(key, lang) {
 }
 
 export const ABOUT_PARAGRAPHS = [
-  'Mission for Human Dignity and Protection (MHDP) est une organisation engagée pour la protection des personnes vulnérables et la défense des droits fondamentaux. Elle agit au plus près des communautés, en partenariat avec les acteurs locaux.',
   'L’organisation structure son action autour de trois exigences : protéger les personnes en situation de vulnérabilité, promouvoir la dignité humaine et renforcer les capacités des acteurs qui accompagnent les populations.',
 ];
 
 export const ABOUT_PARAGRAPHS_EN = [
-  'Mission for Human Dignity and Protection (MHDP) is an organisation committed to protecting vulnerable people and defending fundamental rights. It works closely with communities, in partnership with local actors.',
   'The organisation structures its work around three requirements: protecting people in vulnerable situations, promoting human dignity and strengthening the capacities of those who support communities.',
 ];
 
@@ -159,60 +157,111 @@ export const VALUES = [
 export const DOMAIN_DETAILS = [
   {
     icon: 'bi-shield-check',
-    title: 'Protection des personnes vulnérables',
-    text: 'Identification, orientation et accompagnement des personnes en situation de vulnérabilité.',
+    title: 'Protection et dignité humaine',
+    text: 'Protection des personnes vulnérables, promotion de la dignité et défense des droits fondamentaux.',
     points: [
-      'Écoute et évaluation des situations signalées',
-      'Orientation vers les services et partenaires compétents',
+      'Identification, évaluation de la situation et remontée des cas',
+      'Écoute, orientation et accompagnement des personnes vulnérables',
+      'Plaidoyer et défense des droits fondamentaux',
+      'Sensibilisation communautaire et prévention des risques',
       'Suivi des personnes accompagnées',
     ],
     en: {
-      title: 'Protection of vulnerable people',
-      text: 'Identification, referral and support for people in vulnerable situations.',
+      title: 'Protection and human dignity',
+      text: 'Protection of vulnerable people, promotion of dignity and defence of fundamental rights.',
       points: [
-        'Listening and assessment of reported situations',
-        'Referral to competent services and partners',
+        'Identification, situation assessment and case reporting',
+        'Listening, referral and support for vulnerable people',
+        'Advocacy and defence of fundamental rights',
+        'Community awareness-raising and risk prevention',
         'Follow-up of the people supported',
       ],
     },
   },
   {
-    icon: 'bi-people',
-    title: 'Promotion de la dignité humaine',
-    text: 'Sensibilisation et défense des droits fondamentaux au sein des communautés.',
+    icon: 'bi-basket2',
+    title: 'Sécurité alimentaire et nutrition',
+    text: 'Accès à une alimentation suffisante et nutritive pour les ménages les plus exposés.',
     points: [
-      'Actions de sensibilisation communautaire',
-      'Plaidoyer auprès des acteurs locaux',
-      'Diffusion d’informations accessibles à tous',
+      'Identification, évaluation de situation et remontée',
+      'Plaidoyer auprès des partenaires et acteurs humanitaires',
+      'Accompagner les cas',
+      'Organiser la mise en œuvre des activités d’intervention',
+      'Organiser la prise en charge des cas signalés',
+      'Mettre en œuvre les activités avec les partenaires',
     ],
     en: {
-      title: 'Promotion of human dignity',
-      text: 'Awareness-raising and advocacy for fundamental rights within communities.',
+      title: 'Food security and nutrition',
+      text: 'Access to sufficient and nutritious food for the most exposed households.',
       points: [
-        'Community awareness-raising activities',
-        'Advocacy with local actors',
-        'Sharing information accessible to all',
+        'Identification, situation assessment and reporting',
+        'Advocacy with partners and humanitarian actors',
+        'Support the cases',
+        'Organise the implementation of intervention activities',
+        'Organise the care of reported cases',
+        'Implement activities with partners',
       ],
     },
   },
   {
-    icon: 'bi-mortarboard',
-    title: 'Renforcement des capacités',
-    text: 'Formation et appui aux acteurs engagés dans la protection des populations.',
+    icon: 'bi-house-door',
+    title: 'Abris et accès à un logement',
+    text: 'Un abri sûr et digne pour les ménages vulnérables ou affectés par les crises.',
     points: [
-      'Formation des équipes et des bénévoles',
-      'Appui méthodologique aux organisations partenaires',
-      'Partage d’outils de suivi et d’évaluation',
+      'Identification et analyse des besoins des ménages vulnérables',
+      'Plaidoyer, mobilisation des ressources auprès des partenaires',
+      'Réhabilitation, construction et amélioration des conditions d’habitation',
     ],
     en: {
-      title: 'Capacity building',
-      text: 'Training and support for actors involved in protecting populations.',
+      title: 'Shelter and access to housing',
+      text: 'Safe and dignified shelter for households that are vulnerable or affected by crises.',
       points: [
-        'Training of teams and volunteers',
-        'Methodological support to partner organisations',
-        'Sharing monitoring and evaluation tools',
+        'Identification and analysis of the needs of vulnerable households',
+        'Advocacy and resource mobilisation with partners',
+        'Rehabilitation, construction and improvement of living conditions',
       ],
     },
+  },
+];
+
+// Domaines complémentaires, affichés sous les trois axes prioritaires
+// (bloc « Tous nos domaines » de la page Domaines).
+export const OTHER_DOMAINS = [
+  {
+    title: 'Éducation',
+    en: { title: 'Education' },
+  },
+  {
+    title: 'Santé de base et autonomisation socio-économique',
+    en: { title: 'Basic health and socio-economic empowerment' },
+  },
+  {
+    title: 'Participation et redevabilité communautaires',
+    en: { title: 'Community participation and accountability' },
+  },
+  {
+    title: 'Égalité et non-discrimination',
+    en: { title: 'Equality and non-discrimination' },
+  },
+  {
+    title: 'Prévention de l’exploitation et des abus',
+    en: { title: 'Prevention of exploitation and abuse' },
+  },
+  {
+    title: 'Cohésion sociale',
+    en: { title: 'Social cohesion' },
+  },
+  {
+    title: 'Soutien psychosocial',
+    en: { title: 'Psychosocial support' },
+  },
+  {
+    title: 'Plaidoyer et défense des droits',
+    en: { title: 'Advocacy and defence of rights' },
+  },
+  {
+    title: 'Partenariats et renforcement des capacités',
+    en: { title: 'Partnerships and capacity building' },
   },
 ];
 

@@ -1,6 +1,6 @@
 // Configuration Sequelize CLI (CommonJS impose par sequelize-cli).
 // Les valeurs proviennent uniquement de backend/.env ou des variables
-// d'environnement de l'hebergeur (Render) : jamais du code.
+// d'environnement de l'hebergeur : jamais du code.
 const path = require('path');
 
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
@@ -19,11 +19,18 @@ const shared = {
   },
 };
 
-// Neon fournit une URL unique : elle est acceptee en priorite.
+// Une URL de connexion unique est acceptee en priorite.
 const databaseUrl = (process.env.DATABASE_URL || '').trim();
 
 function fromUrl(value) {
-  const url = new URL(value);
+  // `channel_binding` (ajoute par certains PostgreSQL managers) n'est pas
+  // compris par node-postgres : le laisser dans l'URL fait echouer
+  // `db:migrate` avec une erreur de parametre inconnu. Meme nettoyage que
+  // dans src/config/env.js.
+  const cleaned = String(value)
+    .replace(/[&?]channel_binding=[^&]*/g, '')
+    .replace(/\?&/, '?');
+  const url = new URL(cleaned);
   return {
     username: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
@@ -44,7 +51,7 @@ const base = databaseUrl
       ...shared,
     };
 
-// Neon impose TLS. On l'active des que DATABASE_URL est utilisee, en production,
+// TLS : on l'active des que DATABASE_URL est utilisee, en production,
 // ou explicitement via DB_SSL=true.
 const sslEnabled =
   databaseUrl.length > 0 ||

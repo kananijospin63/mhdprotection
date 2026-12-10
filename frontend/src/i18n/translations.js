@@ -98,12 +98,12 @@ export const TRANSLATIONS = {
       domainsEyebrow: 'Domaines d’intervention',
       domainsTitle: 'Nos axes d’action',
       domainsLead:
-        'Nos interventions s’organisent autour de la protection, de la promotion de la dignité et du renforcement des capacités locales.',
+        'Nos interventions s’organisent autour de la protection et de la dignité humaine.',
       domainsCta: 'Tous nos domaines',
       presenceEyebrow: 'Nous trouver',
       presenceTitle: 'Une présence au plus près des communautés',
       presenceLead:
-        'MHDP agit depuis son siège de Bukavu, en partenariat avec les acteurs locaux engagés dans la protection des populations.',
+        'MHDP agit depuis ses sièges de Bukavu et de Goma, en partenariat avec les acteurs engagés dans la protection et la dignité humaine.',
       presenceSeat: 'Siège',
       presenceEmail: 'Email',
       presencePhone: 'Téléphone',
@@ -149,7 +149,7 @@ export const TRANSLATIONS = {
       whatEyebrow: 'Ce que nous faisons',
       whatTitle: 'Nos axes d’action',
       whatLead:
-        'Nos interventions s’organisent autour de la protection, de la promotion de la dignité et du renforcement des capacités locales.',
+        'Nos interventions s’organisent autour de la protection et de la dignité humaine.',
       valuesEyebrow: 'Nos valeurs',
       valuesTitle: 'Ce qui guide nos décisions',
       valuesLead:
@@ -157,9 +157,9 @@ export const TRANSLATIONS = {
       domainsEyebrow: 'Domaines d’intervention',
       domainsTitle: 'Nos axes d’action',
       domainsLead:
-        'Nos interventions s’organisent autour de la protection, de la promotion de la dignité et du renforcement des capacités locales.',
+        'Nos interventions s’organisent autour de la protection et de la dignité humaine.',
       ctaTitle: 'Découvrir nos domaines d’intervention',
-      ctaText: 'Protection, promotion de la dignité et renforcement des capacités.',
+      ctaText: 'Protection, dignité humaine, sécurité alimentaire et abris.',
       ctaDomains: 'Nos domaines',
       ctaContact: 'Nous contacter',
     },
@@ -197,6 +197,10 @@ export const TRANSLATIONS = {
       breadcrumbLabel: 'Fil d’Ariane',
     },
     domains: {
+      allEyebrow: 'Domaines complémentaires',
+      allTitle: 'Tous nos domaines',
+      allLead:
+        'Au-delà de ses trois axes prioritaires, MHDP inscrit son action dans un ensemble de domaines complémentaires, mobilisés selon les besoins des communautés.',
       approachEyebrow: 'Notre approche',
       approachTitle: 'Comment nous agissons',
       approachLead:
@@ -212,6 +216,10 @@ export const TRANSLATIONS = {
       email: 'Email',
       phone: 'Téléphone',
       address: 'Adresse',
+      seatLabel: 'Siège',
+      presenceTitle: 'Une présence au plus près des communautés',
+      presenceText:
+        'MHDP agit depuis ses sièges de Bukavu et de Goma, en partenariat avec les acteurs engagés dans la protection et la dignité humaine.',
       formTitle: 'Formulaire de contact',
       formSent: 'Message envoyé',
       formSentText:
@@ -350,12 +358,12 @@ export const TRANSLATIONS = {
       domainsEyebrow: 'Areas of intervention',
       domainsTitle: 'Our lines of action',
       domainsLead:
-        'Our work is organised around protection, the promotion of dignity and the strengthening of local capacities.',
+        'Our work is organised around protection and human dignity.',
       domainsCta: 'All our areas',
       presenceEyebrow: 'Find us',
       presenceTitle: 'Close to the communities we serve',
       presenceLead:
-        'MHDP works from its office in Bukavu, in partnership with local actors involved in the protection of populations.',
+        'MHDP works from its offices in Bukavu and Goma, in partnership with actors committed to protection and human dignity.',
       presenceSeat: 'Office',
       presenceEmail: 'Email',
       presencePhone: 'Phone',
@@ -400,7 +408,7 @@ export const TRANSLATIONS = {
       whatEyebrow: 'What we do',
       whatTitle: 'Our lines of action',
       whatLead:
-        'Our work is organised around protection, the promotion of dignity and the strengthening of local capacities.',
+        'Our work is organised around protection and human dignity.',
       valuesEyebrow: 'Our values',
       valuesTitle: 'What guides our decisions',
       valuesLead:
@@ -408,9 +416,9 @@ export const TRANSLATIONS = {
       domainsEyebrow: 'Areas of intervention',
       domainsTitle: 'Our lines of action',
       domainsLead:
-        'Our work is organised around protection, the promotion of dignity and the strengthening of local capacities.',
+        'Our work is organised around protection and human dignity.',
       ctaTitle: 'Discover our areas of intervention',
-      ctaText: 'Protection, promotion of dignity and capacity building.',
+      ctaText: 'Protection, human dignity, food security and shelter.',
       ctaDomains: 'Our areas',
       ctaContact: 'Contact us',
     },
@@ -448,6 +456,10 @@ export const TRANSLATIONS = {
       breadcrumbLabel: 'Breadcrumb',
     },
     domains: {
+      allEyebrow: 'Complementary areas',
+      allTitle: 'All our areas',
+      allLead:
+        'Beyond its three priority areas, MHDP works across a set of complementary areas, mobilised according to the needs of communities.',
       approachEyebrow: 'Our approach',
       approachTitle: 'How we work',
       approachLead:
@@ -463,6 +475,10 @@ export const TRANSLATIONS = {
       email: 'Email',
       phone: 'Phone',
       address: 'Address',
+      seatLabel: 'Office',
+      presenceTitle: 'Close to the communities we serve',
+      presenceText:
+        'MHDP works from its offices in Bukavu and Goma, in partnership with actors committed to protection and human dignity.',
       formTitle: 'Contact form',
       formSent: 'Message sent',
       formSentText: 'Thank you for writing to us. Our team will reply as soon as possible.',

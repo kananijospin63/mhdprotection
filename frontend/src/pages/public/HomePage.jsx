@@ -364,7 +364,9 @@ export default function HomePage() {
           </div>
 
           <div className="mt-4">
-            <Link to="/domaines" className="btn btn-mhdp-ghost btn-sm">
+            {/* « Tous nos domaines » mene directement au bloc qui porte ce
+                titre sur la page Domaines, pas au debut de la page. */}
+            <Link to="/domaines#tous-nos-domaines" className="btn btn-mhdp-ghost btn-sm">
               {t('home.domainsCta')}
               <i className="bi bi-arrow-right ms-2" aria-hidden="true" />
             </Link>
@@ -382,15 +384,19 @@ export default function HomePage() {
           <div className="row g-4 g-lg-5 align-items-start mt-2">
             <div className="col-lg-6">
               <ul className="presence-list">
-                <li>
-                  <span className="presence-icon">
-                    <i className="bi bi-geo-alt" aria-hidden="true" />
-                  </span>
-                  <span>
-                    <strong>{t('home.presenceSeat')}</strong>
-                    <span>{ORGANIZATION.address}</span>
-                  </span>
-                </li>
+                {ORGANIZATION.seats.map((seat) => (
+                  <li key={seat.id}>
+                    <span className="presence-icon">
+                      <i className="bi bi-geo-alt" aria-hidden="true" />
+                    </span>
+                    <span>
+                      <strong>
+                        {t('home.presenceSeat')} — {seat.city}
+                      </strong>
+                      <span>{seat.address}</span>
+                    </span>
+                  </li>
+                ))}
                 <li>
                   <span className="presence-icon">
                     <i className="bi bi-envelope" aria-hidden="true" />

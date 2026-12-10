@@ -1,247 +1,317 @@
-# Deploiement MHDP — Neon + Render + Vercel
+# Deploiement MHDP — cPanel (public_html) + API Node/Passenger + PostgreSQL
 
 Architecture cible :
 
 ```
-Navigateur  →  Vercel (frontend React/Vite)  →  Render (API Express)  →  Neon (PostgreSQL)
+Navigateur
+   |-- https://mhdprotection.org      -> Apache / cPanel, dossier public_html (build Vite statique)
+   `-- https://api.mhdprotection.org  -> Node 20 / Express 4 (Phusion Passenger, compte cPanel)
+                                              `-> PostgreSQL 16 (SSL)
 ```
 
-| Element | Hebergeur | Role |
+| Element | Hebergement | Dossier / role |
 |---|---|---|
-| Base de donnees | **Neon** | PostgreSQL manage, TLS obligatoire |
-| API | **Render** | `backend/` (Node 22, Express, Sequelize) |
-| Site public + admin | **Vercel** | `frontend/` (build Vite statique) |
+| Site public + admin | **cPanel / Apache** | `public_html/` — contenu de `frontend/dist/` |
+| API | **cPanel / Passenger** | `backend/` — `src/server.js` |
+| Base de donnees | **PostgreSQL 16** | `DATABASE_URL` (SSL) |
+| Fichiers televerses | **PostgreSQL** | table `fichiers`, servis par `GET /uploads/<nom>` |
 
-Fichiers deja prepares dans le depot :
-
-- `render.yaml` : blueprint Render (build, migrations, seeder, variables).
-- `frontend/vercel.json` : build Vite + reecriture SPA (React Router).
-- `backend/.env.example` : toutes les variables, dont `DATABASE_URL`.
-- `backend/src/scripts/reset-admin.js` : reinitialisation du compte admin.
-
----
-
-## 1. Neon (base de donnees)
-
-1. Creer un compte sur <https://neon.tech> puis **New Project**.
-2. Choisir la region la plus proche des utilisateurs (ex. **AWS eu-central-1 / Frankfurt**),
-   PostgreSQL 16, et nommer la base `mhdp` (ou garder `neondb`).
-3. Dans **Dashboard > Connection Details**, copier la chaine **Pooled connection** :
-
-   ```
-   postgresql://<user>:<password>@ep-xxxx-pooler.eu-central-1.aws.neon.tech/mhdp?sslmode=require
-   ```
-
-   C'est la valeur de `DATABASE_URL` sur Render. Le `-pooler` est important :
-   il evite d'epuiser les connexions depuis Render.
-
-4. Rien d'autre a faire : les tables sont creees par les migrations au premier
-   deploiement Render.
-
-> Le plan gratuit Neon suffit pour demarrer (0,5 Go). Pensez a activer une
-> politique de restauration (branches / PITR) avant la mise en production reelle.
+> **Configuration propre.** Toute trace des anciens hebergements (Render, Vercel,
+> Neon) a ete supprimee du depot : plus de `render.yaml`, de `vercel.json`, ni de
+> proxy code en dur vers un service externe. Le projet ne depend d'aucun
+> fournisseur particulier : uniquement `DATABASE_URL`, `PORT`, `CLIENT_URL`,
+> `PUBLIC_URL` et `API_PUBLIC_URL`.
 
 ---
 
-## 2. Render (API)
+## 1. Ce qui a change dans le code
 
-1. Pousser le depot sur GitHub (deja fait : `kananijospin63/IMHDPFfinal`).
-2. Render Dashboard > **New > Blueprint** > selectionner le depot.
-   Render detecte `render.yaml` et propose le service `mhdp-api`.
-3. Renseigner les variables marquees `sync: false` :
+| Fichier | Changement |
+|---|---|
+| `frontend/.env` | `VITE_API_URL=https://api.mhdprotection.org/api` (production) |
+| `frontend/.env.development` | *(nouveau)* `http://localhost:5000/api` — preserve le dev local |
+| `frontend/.env.example` | documente `VITE_API_URL`, `VITE_ASSET_URL`, sans secret |
+| `frontend/src/services/api.js` | `assetOrigin()` derive de l'API (plus de `window.origin`) ; repli same-origin limite aux cas sans URL configuree |
+| `frontend/scripts/prerender-seo.mjs` | `SEO_API_URL` (defaut = API de production), plus d'ancien domaine code en dur |
+| `frontend/public/.htaccess` | *(nouveau)* SPA + HTTPS + GZIP + cache + securite, copie dans `dist/` au build |
+| `backend/src/config/env.js` | `FRONTEND_URL`, `API_PUBLIC_URL`, `allowedOrigins`, `PORT` acceptant un socket Passenger, avertissements de configuration |
+| `backend/src/app.js` | CORS : origines explicites, `allowedHeaders` (Authorization), `maxAge`, `optionsSuccessStatus` 204 |
+| `backend/src/server.js` | journalisation des origines autorisees et de `PORT` (socket ou port) |
+| `backend/src/config/database.cjs` | nettoyage de `channel_binding` (coherence avec `env.js`) |
+| `backend/src/services/admin/seo.service.js` | plus de repli `localhost` en production |
+| `backend/src/controllers/admin/seo.controller.js` | rappel OAuth sur `API_PUBLIC_URL` |
+| `.gitignore` | `!.env.development` (aucune valeur sensible dedans) |
 
-   | Variable | Valeur |
-   |---|---|
-   | `DATABASE_URL` | la chaine Neon copiee a l'etape 1 |
-   | `CLIENT_URL` | l'URL Vercel (provisoire : `https://mhdp.vercel.app`) |
-   | `PUBLIC_URL` | la meme URL Vercel (sert aux liens des QR Codes) |
-   | `ADMIN_PASSWORD` | `0022+` (a changer ensuite) |
+### Fichiers supprimes (configuration des anciens hebergements)
 
-   `JWT_SECRET` est genere automatiquement par Render (32+ caracteres).
+| Fichier | Raison |
+|---|---|
+| `render.yaml` | blueprint Render (API + Neon), plus utilise |
+| `backend/render.yaml` | doublon du blueprint Render |
+| `frontend/vercel.json` | build Vercel + reecritures vers l'ancien service Render |
+| `frontend/spa-server.py` | simulateur local de `vercel.json`, proxy code vers Render |
+| `frontend/dist-check/` | build de verification obsolete (4,4 Mo, ignore par git) |
+| `.playwright-mcp/` | artefacts de tests navigateur (regenerables) |
+| `backend/scripts/` | dossier vide |
 
-4. **Apply** : le build execute
-
-   ```
-   npm ci --include=dev && npm run db:migrate && npm run db:seed
-   ```
-
-   puis demarre `npm start`. Les migrations et le seeder sont idempotents :
-   un redeploiement ne casse rien et ne recree pas l'admin existant.
-
-5. Verifier : `https://<service>.onrender.com/api/health` doit renvoyer
-   `{"success":true,"data":{"status":"ok","database":"up",...}}`.
-
-### Points d'attention Render
-
-- **Plan gratuit** : le service s'endort apres ~15 min d'inactivite ; la premiere
-  requete peut prendre 30–60 s. Pour un site en production, passer au plan Starter.
-- **Fichiers televerses** : les images sont stockees dans PostgreSQL (table
-  `fichiers`) et servies par `GET /uploads/<nom>`. Elles survivent donc aux
-  redeploiements, sans disque persistant ni service externe. `UPLOAD_DIR` ne
-  sert plus que de cache disque residuel (anciens fichiers) ; `QRCODE_DIR`
-  n'est plus indispensable, un QR Code manquant etant regenere a la volee
-  depuis le jeton de la carte (`GET /qrcodes/<jeton>.png`).
-- **Migrations manuelles** : Render > service > **Shell** puis
-  `npm run db:migrate`, `npm run db:seed`, `npm run db:seed:undo`.
+Le code ne contient plus aucune mention de Vercel : le drapeau
+`ALLOW_VERCEL_PREVIEWS` et la regex `*.vercel.app` ont ete retires de `app.js` et
+`env.js`. Pour autoriser un domaine supplementaire (previsualisation,
+environnement de recette), utiliser `CLIENT_URL` ou `FRONTEND_URL`.
 
 ---
 
-## 3. Vercel (frontend)
+## 2. Variables d'environnement a renseigner chez l'hebergeur
 
-1. Vercel Dashboard > **Add New > Project** > importer le meme depot.
-2. Reglages importants :
-   - **Root Directory** : `frontend`
-   - **Framework Preset** : Vite (detecte)
-   - **Build Command** : `npm run build`
-   - **Output Directory** : `dist`
-3. **Environment Variables** : **aucune variable obligatoire**.
-   Le site appelle `/api` sur sa propre origine et `frontend/vercel.json`
-   reecrit la requete vers le service Render (voir ci-dessous).
+### 2.1 Backend (`api.mhdprotection.org`)
 
-   | Variable | Valeur |
-   |---|---|
-   | `VITE_API_URL` | *(laisser vide)* — uniquement pour pointer vers une API distincte |
+A saisir dans **cPanel > Setup Node.js App > Environment variables** (ou dans
+`backend/.env` sur le serveur). Les variables du panneau sont prioritaires :
+`dotenv` ne remplace jamais une variable deja definie par l'hebergeur.
 
-   Ne renseignez `VITE_API_URL` que si le frontend doit joindre une autre API
-   que celle reecrite dans `vercel.json`. Si la valeur pointe vers une adresse
-   morte, la premiere lecture en echec bascule automatiquement sur `/api`.
+| Variable | Valeur production | Obligatoire |
+|---|---|---|
+| `NODE_ENV` | `production` | **oui** |
+| `PORT` | *(fourni par Passenger — ne pas forcer)* | non |
+| `DATABASE_URL` | `postgresql://user:pass@host:5432/mhdp?sslmode=require` | **oui** |
+| `DB_SSL` | `true` (ignorer si `DATABASE_URL` est definie : SSL force) | non |
+| `DB_LOGGING` | `false` | non |
+| `JWT_SECRET` | 32+ caracteres aleatoires (`openssl rand -hex 48`) | **oui** |
+| `JWT_EXPIRES_IN` | `7d` | non |
+| `JWT_ISSUER` | `mhdp-api` | non |
+| `CLIENT_URL` | `https://mhdprotection.org,https://www.mhdprotection.org` | **oui** |
+| `FRONTEND_URL` | *(vide, ou origine temporaire a autoriser)* | non |
+| `PUBLIC_URL` | `https://mhdprotection.org` | **oui** |
+| `API_PUBLIC_URL` | `https://api.mhdprotection.org` | recommande |
+| `BCRYPT_SALT_ROUNDS` | `12` | non |
+| `LOGIN_MAX_ATTEMPTS` / `LOGIN_WINDOW_MINUTES` | `5` / `15` | non |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NOM` | compte initial (seeder) | recommande |
+| `COMMENT_MODERATION` | `true` | non |
+| `UPLOAD_DIR` / `QRCODE_DIR` | `uploads` / `qrcodes` | non |
+| `MAX_UPLOAD_SIZE_MB` | `5` | non |
+| `SMTP_HOST` / `PORT` / `SECURE` / `USER` / `PASS` / `FROM` | diffusion d'e-mails | non |
+| `AMAP_KEY` / `AMAP_SECURITY_CODE` | carte de la page Contact | non |
 
-4. **Deploy**, puis copier le domaine attribue (ex. `https://mhdp.vercel.app`).
+> `PUBLIC_URL` alimente les QR Codes des cartes (`https://mhdprotection.org/verification/<jeton>`).
+> S'il reste sur l'ancien domaine, toutes les cartes deja imprimees pointent vers un site mort.
 
-`frontend/vercel.json` assure deux choses :
+### 2.2 Frontend (`mhdprotection.org`)
 
-- **Proxy same-origin** : `/api/*`, `/uploads/*` et `/qrcodes/*` sont reecrits
-  vers `https://imhdpffinal.onrender.com/...`. Le navigateur ne parle qu'a son
-  propre domaine : **aucun controle CORS n'est declenche**, et le site continue
-  de fonctionner si le domaine Vercel change ou si un domaine personnalise est
-  ajoute.
-- **Reecriture SPA** : un rechargement sur `/actualites/mon-slug` ou
-  `/admin/publications` renvoie bien `index.html`.
+| Variable | Valeur | Remarque |
+|---|---|---|
+| `VITE_API_URL` | `https://api.mhdprotection.org/api` | **lue au build**, pas a l'execution |
+| `VITE_ASSET_URL` | *(vide)* | deduite de `VITE_API_URL` |
+| `VITE_AMAP_KEY` | *(vide)* | la carte est rendue cote backend |
 
-> Si le service Render est renomme, mettez a jour les trois destinations dans
-> `frontend/vercel.json`. C'est le seul endroit ou l'URL de l'API est ecrite
-> cote frontend.
-
-### Images : statique d'abord, API ensuite
-
-Les reecritures Vercel s'appliquent **apres** la verification du systeme de
-fichiers : un fichier present dans le build est servi directement, sinon la
-requete part vers Render.
-
-Les images existantes sont donc versionnees dans `frontend/public/uploads/`
-(10 fichiers, ~1 Mo). Elles sont copiees telles quelles dans `dist/uploads/` au
-build et restent visibles **meme si le disque de Render est vide** — ce qui est
-le cas apres chaque redeploiement, le plan gratuit n'ayant pas de disque
-persistant.
-
-Consequence a connaitre : une image televersee depuis l'administration part sur
-le disque de Render (elle fonctionne jusqu'au redeploiement suivant), tandis
-qu'une image versionnee dans `public/uploads/` est permanente. Pour un usage
-durable des televersements, ajoutez un disque persistant Render ou un stockage
-externe (S3, Cloudinary).
+⚠️ **Les variables `VITE_*` sont figees dans le bundle au moment du `npm run build`.**
+Les modifier sur le serveur apres coup n'a aucun effet : il faut reconstruire et
+re-televerser `dist/`.
 
 ---
 
-## 4. Relier les deux (CORS)
+## 3. Base de donnees
 
-**Avec le proxy de `vercel.json`, plus aucun appel cross-origin n'est fait depuis
-le navigateur** : le site appelle `/api` sur son propre domaine, et la
-reecriture Vercel transmet la requete au service Render.
+### 3.1 Migrer les donnees existantes
 
-Vercel peut neanmoins transmettre l'en-tete `Origin` du site. Deux cas :
+Les images televersees sont stockees **dans la base** (table `fichiers`) : une
+sauvegarde complete de la base transporte donc aussi les fichiers. Aucun dossier
+`uploads/` a copier.
 
-- **Domaine `*.vercel.app`** : accepte par defaut (`ALLOW_VERCEL_PREVIEWS`,
-  desormais actif sans configuration). Rien a faire, meme si le domaine du
-  projet change.
-- **Domaine personnalise** (ex. `https://www.mhdp.org`) : l'ajouter a
-  `CLIENT_URL` dans Render, sinon les ecritures (connexion, formulaires,
-  enregistrements) renvoient **403**.
+```bash
+# Depuis la machine locale, avec l'ancienne DATABASE_URL dans backend/.env
+cd backend
+pg_dump "$OLD_DATABASE_URL" --no-owner --no-privileges -Fc -f mhdp-backup.dump
 
-Dans Render > service API > **Environment** :
-
-```
-CLIENT_URL=https://mhdp.vercel.app
-PUBLIC_URL=https://mhdp.vercel.app
+# Restauration vers le nouvel environnement
+pg_restore --no-owner --no-privileges -d "$NEW_DATABASE_URL" mhdp-backup.dump
 ```
 
-- Plusieurs domaines possibles, separes par des virgules :
-  `https://mhdp.vercel.app,https://www.mhdp.org`
-- Sans cela, un appel **cross-origin** renvoie **403 « Origine non autorisee »**
-  (le message affiche est alors « L'API a refuse la requete »).
-
-Apres modification : **Manual Deploy > Deploy latest commit** pour recharger l'API.
-
----
-
-## 5. Compte administrateur
-
-Identifiants actuels :
-
-```
-email    : admin@mhdp.org
-mot de passe : 0022+
-```
-
-Pour les changer (local ou via le Shell Render) :
-
-1. modifier `ADMIN_EMAIL` / `ADMIN_PASSWORD` dans les variables d'environnement ;
-2. executer :
-
-   ```bash
-   npm run admin:reset
-   ```
-
-Le script met a jour le mot de passe (hash bcrypt), reactive le compte et lui
-redonne le role `super_admin`. Si le compte n'existe pas, il le cree.
-
-> Recommandation avant mise en production : utiliser un mot de passe d'au moins
-> 12 caracteres. `0022+` est conserve ici uniquement parce qu'il est demande.
-
----
-
-## 6. Migrations locales vers Neon (optionnel)
-
-Pour appliquer les migrations depuis votre machine sur la base Neon :
+Si la base est vierge, les migrations creent le schema :
 
 ```bash
 cd backend
-# dans .env : DATABASE_URL=postgresql://...neon.tech/mhdp?sslmode=require
 npm run db:migrate
-npm run db:seed
+npm run db:seed          # cree l'administrateur initial (idempotent)
 ```
 
-`src/config/database.cjs` et `src/config/env.js` acceptent `DATABASE_URL` en
-priorite et activent TLS automatiquement (Neon l'exige).
+### 3.2 SSL
+
+`DATABASE_URL` active automatiquement TLS (`ssl: { require: true, rejectUnauthorized: false }`).
+Avec des variables `DB_*` separees, mettre `DB_SSL=true` en production.
+En developpement local (`docker-compose.yml`), `DB_SSL=false` : rien ne change.
 
 ---
 
-## 7. Checklist de mise en production
+## 4. Backend sur cPanel (Passenger)
 
-- [ ] Neon : projet cree, `DATABASE_URL` (pooled) copiee.
-- [ ] Render : service deploye, `/api/health` renvoie `database: up`.
-- [ ] Render : `CLIENT_URL` et `PUBLIC_URL` = domaine Vercel definitif.
-- [ ] Vercel : `vercel.json` pointe vers le bon service Render (3 reecritures).
-- [ ] Vercel : `VITE_API_URL` **absente ou vide** (le proxy same-origin s'en charge).
-- [ ] Connexion admin testee sur `https://<domaine>/admin/connexion`.
-- [ ] Envoi d'un message de contact → visible dans le tableau de bord.
-- [ ] Publication avec image → image visible sur le site public.
-- [ ] Commentaire depose → visible dans **Commentaires** (moderation).
-- [ ] QR Code d'une carte → pointe vers `https://<domaine>/verification/...`.
-- [ ] `ADMIN_PASSWORD` change (12+ caracteres) puis `npm run admin:reset`.
-- [ ] Disque persistant Render ou stockage externe pour les images.
-- [ ] Sauvegardes Neon activees.
+1. **cPanel > Software > Setup Node.js App > Create Application**
+   - **Node.js version** : `20`
+   - **Application mode** : `Production`
+   - **Application root** : `mhdp-api` (le contenu de `backend/`)
+   - **Application URL** : `api.mhdprotection.org`
+   - **Application startup file** : `src/server.js`
+2. Deposer le code de `backend/` dans `/home/<utilisateur>/mhdp-api/`
+   (`node_modules/` exclu).
+3. Dans l'interface : **Run NPM Install**.
+4. Renseigner les variables du tableau 2.1, puis **Restart**.
+5. Verifier : `https://api.mhdprotection.org/api/health` doit renvoyer
+   `{"success":true,"data":{"status":"ok","database":"up",...}}`.
+
+Points d'attention :
+
+- **`PORT`** : Passenger fournit un chemin de socket Unix. `env.js` le transmet
+  tel quel a `app.listen()` ; ne pas forcer `PORT=5000` dans le panneau.
+- **`trust proxy`** : active automatiquement en production, indispensable pour
+  l'IP reelle des clients (limitation de debit sur le login et les formulaires).
+- **Migrations** : depuis **cPanel > Terminal** (ou SSH) :
+  ```bash
+  cd ~/mhdp-api && npm run db:migrate && npm run db:seed
+  ```
+- **Redemarrage** : toute modification de variable d'environnement exige un
+  **Restart** de l'application.
+- **Verifier les logs** : `~/mhdp-api/stderr.log` en cas d'echec de demarrage.
 
 ---
 
-## 8. Depannage
+## 5. Frontend dans public_html
+
+```bash
+cd frontend
+npm ci
+npm run build        # vite build + pre-rendu SEO
+```
+
+Puis televerser **le contenu** de `frontend/dist/` dans `public_html/` :
+
+```
+public_html/
+├── .htaccess          <- indispensable (SPA + HTTPS + GZIP)
+├── index.html
+├── assets/
+├── uploads/           <- anciennes images du build (facultatif)
+├── publications/      <- pages pre-rendues
+├── contact/
+└── ...
+```
+
+⚠️ Le fichier `.htaccess` commence par un point : **activer « Show Hidden Files »
+dans le gestionnaire de fichiers**, ou televerser une archive `.zip` de `dist/`
+puis l'extraire (methode recommandee, elle preserve les fichiers caches et les
+permissions).
+
+Le pre-rendu SEO interroge l'API au build. Si l'API n'est pas encore joignable,
+le script bascule sur `frontend/seo-snapshot.json` et **le build reussit quand
+meme** (les balises sont alors celles du dernier instantane).
+
+Pour pre-rendre depuis une API locale :
+
+```bash
+SEO_API_URL=http://localhost:5000/api npm run build
+```
+
+---
+
+## 6. Le `.htaccess`
+
+`frontend/public/.htaccess` est copie dans `dist/` par Vite. Il assure :
+
+| Regle | Effet |
+|---|---|
+| `RewriteRule ^ https://...` | force HTTPS, sauf le defi ACME Let's Encrypt |
+| `-f` -> `[L]` | sert les fichiers existants (`/assets/*`, images) |
+| `^(api\|uploads\|qrcodes)` -> `[L]` | **404 franc** au lieu de `index.html` (evite une « image » HTML) |
+| `sitemap.xml` / `robots.txt` | proxy `[P]` vers l'API si `mod_proxy` existe, sinon redirection 301 |
+| `%{REQUEST_FILENAME}/index.html -f` | sert les pages pre-rendues **sans redirection 301** |
+| repli final -> `index.html` | React Router DOM 6 : `/admin/publications` ne renvoie plus 404 |
+| `mod_deflate` | GZIP sur HTML/CSS/JS/JSON/SVG (pas sur les formats deja compresses) |
+| `Cache-Control` | assets hashes 1 an `immutable`, images 7 j, HTML `must-revalidate` |
+| en-tetes | `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS |
+| `FilesMatch "^\."` | bloque `.env`, `.git`, `.htaccess`, fichiers de sauvegarde |
+
+Si le site est depose dans un sous-dossier (`/public_html/site/`), remplacer
+`RewriteBase /` par `RewriteBase /site/`.
+
+La CSP est presente mais **commentee** : l'activer sans verification casse
+Bootstrap et les styles inline. La decommenter seulement apres avoir controle
+l'absence d'erreur « Refused to ... » dans la console.
+
+---
+
+## 7. Commandes de verification en local
+
+```bash
+# Dependances
+npm run install:all
+
+# Backend (port 5000, lit backend/.env)
+npm run dev:backend
+#   -> http://localhost:5000/api/health  doit renvoyer "database":"up"
+
+# Frontend (port 5173, lit .env puis .env.development -> localhost:5000/api)
+npm run dev:frontend
+
+# Build de production (verifie que rien ne casse avant l'envoi)
+npm run build:frontend
+#   -> controle : dist/.htaccess present, aucun localhost dans dist/assets/*.js
+
+# Base de donnees
+cd backend
+npm run db:migrate:status
+npm run db:migrate
+npm run db:seed
+npm run db:check
+```
+
+Verification du build avant televersement :
+
+```bash
+cd frontend
+grep -rl "localhost:5000" dist/assets/ && echo "PROBLEME : URL locale dans le bundle"
+grep -o "https://api.mhdprotection.org/api" dist/assets/*.js | head -1
+ls -la dist/.htaccess
+```
+
+---
+
+## 8. Checklist de mise en production
+
+- [ ] Nouvelle base creee, `DATABASE_URL` (SSL) recuperee.
+- [ ] Donnees migrees (`pg_dump` / `pg_restore`) **ou** `npm run db:migrate` + `db:seed`.
+- [ ] Application Node creee sur `api.mhdprotection.org`, `NODE_ENV=production`.
+- [ ] `JWT_SECRET` regenere (32+ caracteres, different de celui de l'ancien hebergement).
+- [ ] `CLIENT_URL` = `https://mhdprotection.org,https://www.mhdprotection.org`.
+- [ ] `PUBLIC_URL` = `https://mhdprotection.org` (sinon QR Codes faux).
+- [ ] `API_PUBLIC_URL` = `https://api.mhdprotection.org`.
+- [ ] `/api/health` renvoie `database: up`.
+- [ ] `npm run build` lance **apres** avoir renseigne `VITE_API_URL`.
+- [ ] `dist/` (avec `.htaccess`) televerse dans `public_html`.
+- [ ] Certificat SSL actif sur les **deux** domaines (apex + api).
+- [ ] Connexion admin sur `https://mhdprotection.org/admin/connexion`.
+- [ ] Formulaire de contact -> message visible dans le tableau de bord (test CORS reel).
+- [ ] Publication avec image -> image affichee (verifie `assetOrigin`).
+- [ ] QR Code d'une carte -> pointe vers `https://mhdprotection.org/verification/...`.
+- [ ] Rechargement direct de `https://mhdprotection.org/admin/publications` -> pas de 404.
+- [ ] `https://mhdprotection.org/sitemap.xml` -> URL en `https://mhdprotection.org`, pas en localhost.
+- [ ] `ADMIN_PASSWORD` change puis `npm run admin:reset`.
+- [ ] Sauvegardes automatiques de la base activees.
+
+---
+
+## 9. Depannage
 
 | Symptome | Cause probable | Correction |
 |---|---|---|
-| `403 Origine non autorisee` | appel cross-origin hors liste `CLIENT_URL` | utiliser le proxy `/api` de `vercel.json` ou mettre a jour `CLIENT_URL` |
-| « L'API est introuvable a cette adresse » | `VITE_API_URL` pointe vers une URL morte | vider la variable et redeployer (repli sur `/api`) |
-| « Impossible de joindre le serveur » | service Render endormi (plan gratuit) ou panne | ouvrir `https://<service>.onrender.com/api/health`, reessayer |
-| `database: down` sur `/api/health` | `DATABASE_URL` invalide / SSL | verifier la chaine Neon (`?sslmode=require`) |
-| Table `admin_users` inexistante | migrations non executees | `npm run db:migrate` |
-| Images cassees apres un redeploiement | fichiers ecrits sur le disque ephemere | corrige : elles sont en base (`fichiers`) ; re-televerser celles qui manquent |
-| `Téléversement invalide.` a l'enregistrement d'une photo | champ de formulaire different de `image` | le backend n'accepte que `image` (Multer `.single('image')`) |
-| Page 404 au rechargement | reecriture SPA absente | verifier `frontend/vercel.json` |
+| 404 sur toutes les pages sauf `/` | `.htaccess` absent de `public_html` | reactiver les fichiers caches, re-televerser |
+| 404 au rechargement de `/admin/...` | regle SPA absente ou `AllowOverride` desactive | verifier `dist/.htaccess` ; demander `AllowOverride All` a l'hebergeur |
+| « Impossible de joindre le serveur » | `VITE_API_URL` absente au build | renseigner puis **reconstruire** |
+| `403 Origine non autorisee` | origine absente de `CLIENT_URL` | ajouter le domaine exact (schema + hote, sans slash final) |
+| Images cassees, requete `/uploads/...` en 404 sur le domaine du site | build ancien (avant correction de `assetOrigin`) | reconstruire le frontend |
+| « L'API est introuvable a cette adresse » | `VITE_API_URL` pointe vers une URL morte | verifier `/api/health`, corriger, reconstruire |
+| `database: down` | `DATABASE_URL` invalide ou SSL refuse | verifier `?sslmode=require`, tester `npm run db:check` |
+| Application Node « stopped » dans cPanel | erreur au demarrage | lire `stderr.log` : souvent `JWT_SECRET` trop court ou variable manquante |
+| Redirection infinie | `X-Forwarded-Proto` mal propage | verifier la terminaison SSL du proxy cPanel |
+| QR Codes vers l'ancien domaine | `PUBLIC_URL` non mis a jour | corriger puis **Restart** l'application |
+| `.env` ecrase par l'hebergeur | variables du panneau prioritaires | c'est voulu : renseigner les valeurs dans cPanel |
+| Pre-rendu SEO ignore au build | API injoignable depuis la machine de build | normal : repli sur `seo-snapshot.json`, build reussi |
+| `sitemap.xml` renvoie du HTML | `mod_proxy` absent et redirection bloquee | verifier `<IfModule mod_proxy.c>` ; a defaut, soumettre `https://api.mhdprotection.org/api/sitemap.xml` dans Search Console |
+| `robots.txt` liste une URL relative | ancienne valeur en base | corrige : la directive `Sitemap:` est desormais toujours ecrite en URL absolue |

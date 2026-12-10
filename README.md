@@ -59,12 +59,19 @@ Détail des suites, variables et principes : [`backend/tests/README.md`](backend
 
 ## Déploiement
 
-Mise en ligne : **Neon** (PostgreSQL) + **Render** (API) + **Vercel** (frontend).
+Mise en ligne : **cPanel / Apache** (`public_html` pour le build Vite) + **Node 20 / Passenger**
+pour l'API sur `api.mhdprotection.org` + **PostgreSQL 16** (SSL).
 Guide complet, variables d'environnement et checklist : [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
-- `render.yaml` : blueprint de l'API (build, migrations, seeder).
-- `frontend/vercel.json` : build Vite + réécriture SPA.
+- `frontend/public/.htaccess` : routage SPA React Router, HTTPS, GZIP, cache, sécurité
+  (copié dans `dist/` par le build).
+- `frontend/.env` : configuration de production (`VITE_API_URL`) ; `.env.development`
+  conserve `http://localhost:5000/api` pour le développement local.
 - Réinitialiser l'admin : `cd backend && npm run admin:reset`.
+
+> Les configurations des anciens hébergements (`render.yaml`, `backend/render.yaml`,
+> `frontend/vercel.json`) ont été supprimées : le projet ne dépend d'aucun
+> fournisseur, uniquement de `DATABASE_URL` et des URL publiques.
 
 ## Documentation
 Voir le dossier [`docs/`](docs/), en commençant par [01 - Présentation](docs/01-PRESENTATION-PROJET.md).

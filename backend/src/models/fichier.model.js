@@ -1,8 +1,9 @@
 // Fichiers téléversés (images) stockés en base.
 //
-// Le disque de Render est éphémère : un redéploiement efface tout ce qui a été
-// téléversé, et les cartes du site affichent alors une image cassée. Les octets
-// sont donc conservés dans PostgreSQL (Neon), qui survit aux déploiements.
+// Le disque d'un conteneur est éphémère : un redéploiement efface tout ce qui a
+// été téléversé, et les cartes du site affichent alors une image cassée. Les
+// octets sont donc conservés dans PostgreSQL, qui survit aux déploiements et
+// migre avec la base.
 import { DataTypes, Model } from 'sequelize';
 import { sequelize } from '../config/database.js';
 

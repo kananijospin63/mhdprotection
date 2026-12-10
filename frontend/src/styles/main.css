@@ -19,6 +19,18 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Cible d'ancre (lien `/page#section`) : l'en-tete est collant, on decale le
+   point d'arrivee pour que le titre vise ne se retrouve pas masque dessous. */
+main [id] {
+  scroll-margin-top: 110px;
+}
+
+@media (max-width: 991.98px) {
+  main [id] {
+    scroll-margin-top: 88px;
+  }
+}
+
 /* ---------- Barre de defilement ---------- */
 /* La barre de defilement est entierement masquee : elle ne s'affiche plus
    du tout, mais le defilement (molette, tactile, clavier, barre de
@@ -3711,6 +3723,18 @@ button.admin-nav-link {
   scroll-margin-top: 90px;
 }
 
+/* Note sous la liste des deux sieges (Bukavu et Goma). */
+.contact-seats-note {
+  padding: 1.1rem 1.25rem;
+  border-left: 3px solid var(--mhdp-gold);
+  border-radius: 0 var(--mhdp-radius-sm) var(--mhdp-radius-sm) 0;
+  background-color: var(--mhdp-bg-light);
+}
+
+.contact-seats-note .h6 {
+  color: var(--mhdp-text);
+}
+
 .contact-map {
   position: relative;
   border-radius: 16px;
@@ -5900,6 +5924,55 @@ li {
   transform: translateX(3px);
 }
 
+/* ---------- 6 bis. Tous nos domaines (liste de themes) ---------- */
+/* Bloc place sous les trois axes prioritaires : une grille souple de
+   pastilles, sans numero, pour distinguer les themes complementaires des
+   domaines de programme. */
+.all-domains {
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--mhdp-border);
+}
+
+.all-domains-head {
+  max-width: 46rem;
+  margin-bottom: 1.75rem;
+}
+
+.domain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.domain-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--mhdp-border);
+  border-radius: 999px;
+  background: var(--mhdp-white);
+  font-size: var(--mhdp-text-xs-size);
+  line-height: 1.4;
+  color: var(--mhdp-text);
+  transition: border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.domain-chips li > i {
+  flex: 0 0 auto;
+  font-size: 0.85em;
+  color: var(--mhdp-blue);
+}
+
+.domain-chips li:hover {
+  border-color: var(--mhdp-blue);
+  color: var(--mhdp-blue);
+  transform: translateY(-1px);
+}
+
 /* ---------- 7. Présence et contact ---------- */
 .presence-list {
   margin: 0;
@@ -6274,6 +6347,29 @@ li {
 
 .mhdp-nav-item.is-open .mhdp-nav-submenu {
   display: block;
+}
+
+/* Sur ordinateur, le survol ouvre aussi le sous-menu : c'est le geste attendu
+   sur un menu horizontal. Le pont transparent (`::after`) evite que le pointeur
+   ne perde le parent en traversant l'espace de 0,4 rem avant le panneau. */
+@media (min-width: 992px) {
+  .mhdp-nav-item::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 0.6rem;
+  }
+
+  .mhdp-nav-item:hover .mhdp-nav-submenu,
+  .mhdp-nav-item:focus-within .mhdp-nav-submenu {
+    display: block;
+  }
+
+  .mhdp-nav-item:hover .mhdp-nav-caret {
+    transform: rotate(180deg);
+  }
 }
 
 @media (min-width: 992px) {
@@ -7082,8 +7178,9 @@ li {
    ========================================================================== */
 .donation-steps {
   position: relative;
-  /* Hauteur suffisante pour les libelles les plus longs (deux lignes). */
-  min-height: 8.5rem;
+  /* Hauteur suffisante pour les libelles les plus longs (deux lignes), plus
+     le rembourrage interieur de la carte. */
+  min-height: 10.5rem;
   margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
@@ -7098,9 +7195,13 @@ li {
   display: grid;
   grid-template-columns: 4.5rem 1fr;
   gap: 1.25rem;
-  align-items: start;
-  padding: 1.1rem 0;
-  border-top: 1px solid var(--mhdp-border);
+  align-items: center;
+  /* Carte pleine : le fond reprend la teinte officielle #082484
+     (rgb(8, 36, 132)), identique a `.section-dark`. */
+  padding: 1.75rem 1.5rem;
+  border: 0;
+  border-radius: var(--mhdp-radius);
+  background: rgb(8, 36, 132);
   opacity: 0;
   animation: donation-step-cycle 12s linear infinite;
   /* -12 s pour 01, -8 s pour 02, -4 s pour 03 : a t=0, seule 01 est visible. */
@@ -7108,7 +7209,8 @@ li {
 }
 
 .donation-step p {
-  color: var(--mhdp-text-muted);
+  /* Texte clair : le gris des paragraphes serait illisible sur ce bleu. */
+  color: rgba(255, 255, 255, 0.88);
   line-height: 1.6;
 }
 
@@ -7134,12 +7236,13 @@ li {
 
 @media (max-width: 575.98px) {
   .donation-steps {
-    min-height: 10rem;
+    min-height: 12rem;
   }
 
   .donation-step {
     grid-template-columns: 3.5rem 1fr;
     gap: 0.9rem;
+    padding: 1.5rem 1.15rem;
   }
 }
 

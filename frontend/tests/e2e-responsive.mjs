@@ -13,7 +13,7 @@ const PORT = 9338;
 // n'accepte pas les connexions sur l'adresse litterale.
 const BASE = process.argv[2] || 'http://localhost:5173';
 const EMAIL = process.env.MHDP_TEST_EMAIL || 'admin@mhdp.org';
-const PASSWORD = process.env.MHDP_TEST_PASSWORD || '0022+';
+const PASSWORD = process.env.MHDP_TEST_PASSWORD || 'change_me';
 
 const PROFILE_ROOT = 'D:/MHDP/frontend/tests/.chrome-profiles';
 const profile = `${PROFILE_ROOT}/responsive-${Date.now()}`;

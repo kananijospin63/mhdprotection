@@ -55,7 +55,7 @@ jobs:
       - name: Upload dist/ to public_html
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ secrets.FTP_SERVER }}
+          server: ftp.mhdprotection.org
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           # DirectAdmin : FTP simple sur le port 21. Ces deux valeurs sont
@@ -63,9 +63,9 @@ jobs:
           protocol: ftp
           port: 21
           local-dir: ./frontend/dist/
-          # Si le compte FTP a /public_html comme racine, mettre le secret
-          # FTP_SERVER_DIR a "/" ; sinon laisser "/public_html/".
-          server-dir: ${{ secrets.FTP_SERVER_DIR || '/public_html/' }}
+          # DirectAdmin : racine FTP = /home/mhdprot81/, d'ou le chemin complet
+          # vers la racine du site. Valeur definie par le secret FTP_SERVER_DIR.
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/domains/mhdprotection.org/public_html/' }}
           # Ne PAS exclure .htaccess : il gere le routage SPA et le SEO.
           exclude: |
             **/.git*

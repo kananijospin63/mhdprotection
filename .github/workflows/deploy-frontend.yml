@@ -1,4 +1,4 @@
-name: Deploy frontend to cPanel
+name: Build and publish deploy branch
 
 # Declenche le deploiement a chaque push sur main touchant le frontend.
 # Le build tourne sur GitHub : VITE_API_URL est injectee a la compilation
@@ -15,6 +15,8 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,22 +54,14 @@ jobs:
           test -f frontend/dist/.htaccess
           grep -q "mhdprotection.org" frontend/dist/index.html
 
-      - name: Upload dist/ to public_html
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ftp.mhdprotection.org
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          # DirectAdmin : FTP simple sur le port 21. Ces deux valeurs sont
-          # fixees ici pour eviter toute variance dans les secrets GitHub.
-          protocol: ftp
-          port: 21
-          local-dir: ./frontend/dist/
-          # DirectAdmin : racine FTP = /home/mhdprot81/, d'ou le chemin complet
-          # vers la racine du site. Valeur definie par le secret FTP_SERVER_DIR.
-          server-dir: ${{ secrets.FTP_SERVER_DIR || '/domains/mhdprotection.org/public_html/' }}
-          # Ne PAS exclure .htaccess : il gere le routage SPA et le SEO.
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
+      # Plus aucun secret FTP : le serveur recupere cette branche via un cron
+      # et extrait son contenu dans public_html (voir scripts/server-cron-deploy.sh).
+      - name: Publish dist/ to deploy branch
+        working-directory: frontend/dist
+        run: |
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy build ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:deploy

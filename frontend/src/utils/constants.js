@@ -75,7 +75,7 @@ export const PROFILE_PANEL = {
   // Image placee dans `frontend/public` : servie a la racine du site.
   photo: '/kk.png',
   name: 'Mission for Human Dignity and Protection',
-  role: 'Directeur Général de Mission for Human Dignity and Protection.',
+  role: 'Directeur pays de la Mission pour la Dignité Humaine et la Protection.',
   socials: SOCIAL_LINKS,
   // `true` : le panneau s'ouvre au chargement de la page d'accueil.
   openByDefault: false,

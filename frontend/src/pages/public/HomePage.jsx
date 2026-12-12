@@ -235,8 +235,8 @@ export default function HomePage() {
             <div className="col-lg-5">
               <figure className="about-split-media about-split-media--graphic">
                 <img
-                  src="/photo-communaute.jpg"
-                  alt="Enfants et accompagnant de MHDP reunis autour d’un velo"
+                  src="/afrique_rdc_v2-1.png"
+                  alt="Carte de la RDC localisant Goma et Bukavu sur un portrait d’enfants"
                   loading="lazy"
                   decoding="async"
                 />
@@ -306,7 +306,7 @@ export default function HomePage() {
             <div className="col-lg-5">
               <figure className="approach-media">
                 <img
-                  src="/Photo-3.png"
+                  src="/mg1.jpeg"
                   alt="Accompagnement des personnes par l’equipe MHDP"
                   loading="lazy"
                   decoding="async"

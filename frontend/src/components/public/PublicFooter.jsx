@@ -83,10 +83,14 @@ export default function PublicFooter() {
             <div className="col-12 col-lg-4">
               <h6 className="text-uppercase small fw-bold mb-3">{t('footer.contact')}</h6>
               <ul className="list-unstyled d-grid gap-2 mb-0">
-                <li>
-                  <i className="bi bi-geo-alt me-2 text-mhdp-gold" aria-hidden="true" />
-                  {ORGANIZATION.address}
-                </li>
+                {ORGANIZATION.seats.map((seat) => (
+                  <li key={seat.id}>
+                    <i className="bi bi-geo-alt me-2 text-mhdp-gold" aria-hidden="true" />
+                    <span>
+                      <strong>{seat.city} :</strong> {seat.address}
+                    </span>
+                  </li>
+                ))}
                 <li>
                   <i className="bi bi-envelope me-2 text-mhdp-gold" aria-hidden="true" />
                   <a href={`mailto:${ORGANIZATION.email}`}>{ORGANIZATION.email}</a>

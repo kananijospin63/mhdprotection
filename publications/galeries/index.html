@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Favicon : derive du logo officiel (bleu et blanc). -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- `viewport-fit=cover` autorise les encoches et les barres systeme
+         (iPhone en mode paysage) ; les marges securisees sont gerees
+         par `env(safe-area-inset-*)` dans main.css. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#082484" />
+    <title>Galeries — MHDP</title>
+    <!-- Valeurs SEO par défaut ; le pré-rendu (scripts/prerender-seo.mjs) et
+         le composant SeoHead les remplacent par les métadonnées de chaque page. -->
+
+
+
+
+
+
+
+
+
+
+    <!-- Typographie : Poppins pour les titres, Inter pour les textes courants.
+         Les polices sont auto-hebergees (src/assets/fonts) : aucune requete
+         vers un service tiers, donc aucun blocage du premier rendu. -->
+    <!-- Visuel principal du heros : precharge pour qu'il s'affiche sans
+         attendre l'execution du JavaScript. Le nom est stable (public/), ce
+         qui permet aussi une mise en cache longue duree. -->
+    <link rel="preload" as="image" href="/hero-1.webp" fetchpriority="high" />
+    <script type="module" crossorigin src="/assets/index-DqO7R_bl.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BEgCfrmc.css">
+    <!-- SEO pré-rendu : /publications/galeries -->
+    <meta name="description" content="Images et galeries publiées par MHDP ASBL." />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:title" content="Galeries — MHDP" />
+    <meta property="og:description" content="Images et galeries publiées par MHDP ASBL." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mhdprotection.org/publications/galeries" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="MHDP" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Galeries — MHDP" />
+    <meta name="twitter:description" content="Images et galeries publiées par MHDP ASBL." />
+    <link id="mhdp-canonical" rel="canonical" href="https://mhdprotection.org/publications/galeries" />
+    <script id="mhdp-jsonld" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"MHDP","url":"https://mhdprotection.org"},{"@type":"WebSite","name":"MHDP","url":"https://mhdprotection.org","publisher":{"@id":"https://mhdprotection.org/#organization"}},{"@type":"WebPage","name":"Galeries — MHDP","description":"Images et galeries publiées par MHDP ASBL.","url":"https://mhdprotection.org/publications/galeries","isPartOf":{"@id":"https://mhdprotection.org/#website"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><noscript><div class="seo-fallback"><h1>Galeries — MHDP</h1><p>Images et galeries publiées par MHDP ASBL.</p></div></noscript></div>
+  </body>
+</html>

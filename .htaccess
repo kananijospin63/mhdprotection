@@ -1,0 +1,169 @@
+# =============================================================================
+# MHDP — Configuration Apache pour cPanel (public_html)
+#
+# Ce fichier est place dans `frontend/public/` : `npm run build` le copie
+# automatiquement dans `dist/`. Il suffit ensuite de deposer le CONTENU de
+# `dist/` dans `public_html/` (le fichier arrive avec, y compris ce `.htaccess`).
+#
+# Architecture cible :
+#   https://mhdprotection.org        -> frontend statique (ce dossier)
+#   https://api.mhdprotection.org    -> API Node/Express (autre dossier cPanel)
+#
+# Il assure :
+#   1. le routage SPA de React Router DOM 6 (aucun 404 au rechargement) ;
+#   2. la redirection HTTPS (sans forcer www : les deux hotes servent le site) ;
+#   3. la compression GZIP ;
+#   4. les en-tetes de cache (assets hashes vs HTML) ;
+#   5. des en-tetes de securite de base.
+#
+# En cas de depot dans un sous-dossier (ex. /public_html/site), remplacer
+# `RewriteBase /` par `RewriteBase /site/`.
+# =============================================================================
+
+# --- Types MIME (certains cPanel ne les declarent pas) ------------------------
+<IfModule mod_mime.c>
+  AddType font/woff2                .woff2
+  AddType font/woff                 .woff
+  AddType font/ttf                  .ttf
+  AddType image/webp                .webp
+  AddType image/svg+xml             .svg
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
+AddDefaultCharset UTF-8
+
+# Pas de listage de repertoire ; MultiViews desactive car il interfererait avec
+# React Router (Apache servirait `/actualites` depuis un fichier `actualites.*`).
+Options -Indexes -MultiViews
+
+# `/` doit servir l'application.
+DirectoryIndex index.html
+
+# =============================================================================
+# 1. Routage : HTTPS, fichiers statiques, routes pre-rendues, SPA
+# =============================================================================
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # --- 1.1 Forcer HTTPS ------------------------------------------------------
+  # Exception : le defi ACME de Let's Encrypt doit rester joignable en HTTP,
+  # sinon le renouvellement du certificat echoue et le site tombe en HTTPS.
+  RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # --- 1.2 Fichiers reellement presents : servis tels quels ------------------
+  # Couvre /assets/*.js, les images de public/, et les anciennes images de
+  # public/uploads/ conservees dans le build.
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # --- 1.3 Ne JAMAIS renvoyer la SPA pour l'API ou les fichiers de l'API -----
+  # Ces prefixes appartiennent a api.mhdprotection.org. S'ils arrivent ici,
+  # c'est une configuration incorrecte : mieux vaut un 404 franc qu'un
+  # index.html renvoye a la place d'une image (image cassee silencieuse).
+  RewriteRule ^(api|uploads|qrcodes)(/|$) - [L]
+
+  # --- 1.3bis sitemap.xml et robots.txt ------------------------------------
+  # Ces deux fichiers sont desormais generes comme fichiers STATIQUES dans
+  # dist/ par scripts/prerender-seo.mjs (source = API SEO). La regle 1.2 les
+  # sert donc directement. Ne pas ajouter de regle [P] ici : l'hebergeur
+  # renvoie une erreur 500 des que le proxy HTTPS n'est pas autorise.
+
+  # --- 1.4 Routes pre-rendues par scripts/prerender-seo.mjs -----------------
+  # Le build genere dist/publications/actualites/index.html. Sans cette regle,
+  # Apache redirigerait vers l'URL avec slash final (301) avant de servir la
+  # page. On sert directement le fichier : l'URL canonique reste sans slash.
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html -f
+  RewriteRule ^(.*[^/])/?$ /$1/index.html [L]
+
+  # --- 1.5 Repli SPA React Router DOM 6 -------------------------------------
+  # /admin/publications, /publications/mon-slug, etc. -> index.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# =============================================================================
+# 2. Compression GZIP
+# =============================================================================
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+  AddOutputFilterByType DEFLATE text/javascript application/javascript
+  AddOutputFilterByType DEFLATE application/json application/xml
+  AddOutputFilterByType DEFLATE application/rss+xml application/manifest+json
+  AddOutputFilterByType DEFLATE image/svg+xml
+
+  # Les formats deja compresses ne doivent pas etre recompresses.
+  SetEnvIfNoCase Request_URI \.(?:gif|jpe?g|png|webp|ico|woff2?|zip|gz|br|mp4)$ no-gzip
+</IfModule>
+
+# =============================================================================
+# 3. Cache navigateur
+# =============================================================================
+<IfModule mod_headers.c>
+  # Assets produits par Vite : nom contenant un hash -> contenu immuable.
+  <FilesMatch "\.(js|css|woff2?|ttf|otf)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Images de public/ : noms stables, donc pas de cache immuable.
+  <FilesMatch "\.(png|jpe?g|webp|gif|svg|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+
+  # HTML : doit toujours etre revalide, sinon un nouveau deploiement reste
+  # invisible pour les visiteurs qui ont l'ancien index.html en cache.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+# =============================================================================
+# 4. Securite de base
+# =============================================================================
+<IfModule mod_headers.c>
+  # Empeche le navigateur de deviner le type d'un fichier (XSS par MIME).
+  Header always set X-Content-Type-Options "nosniff"
+  # Interdit l'affichage du site dans une iframe tierce (clickjacking).
+  Header always set X-Frame-Options "SAMEORIGIN"
+  # Ne transmet l'URL complete qu'aux sites du meme domaine.
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # Desactive les API sensibles non utilisees par le site.
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"
+  # Isole l'onglet des fenetres ouvertes par un autre site.
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # HSTS : uniquement sur les reponses HTTPS (env=HTTPS), pour ne pas bloquer
+  # le site si le certificat SSL devait etre desactive un temps.
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+  # Masque la technologie du serveur.
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+</IfModule>
+
+# Blocage des fichiers sensibles et des fichiers caches.
+<IfModule mod_authz_core.c>
+  # Fichiers commencant par un point (.env, .git, .htaccess, .DS_Store...).
+  # Les fichiers de /.well-known/ ont un nom normal : ils restent accessibles.
+  <FilesMatch "^\.">
+    Require all denied
+  </FilesMatch>
+
+  <FilesMatch "\.(env|ini|log|sh|sql|bak|old|orig|swp|swo|map)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+
+# =============================================================================
+# 5. Content-Security-Policy (VOLONTAIREMENT DESACTIVEE)
+# =============================================================================
+# Une CSP trop stricte casse silencieusement Bootstrap, les styles inline de
+# React et les iframes de carte. A activer seulement apres avoir verifie, dans
+# la console du navigateur, l'absence d'erreur « Refused to ... ».
+#
+# <IfModule mod_headers.c>
+#   Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://api.mhdprotection.org https://*.google.com https://*.amap.com; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; connect-src 'self' https://api.mhdprotection.org; frame-src https://maps.google.com https://*.amap.com; object-src 'none'; base-uri 'self'"
+# </IfModule>

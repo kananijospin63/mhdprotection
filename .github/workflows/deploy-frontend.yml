@@ -58,10 +58,10 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          # FTPS explicite sur 21 en standard. Si la connexion echoue,
-          # creer le secret FTP_PROTOCOL=ftp (et FTP_PORT=21).
-          protocol: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
-          port: ${{ secrets.FTP_PORT || '21' }}
+          # DirectAdmin : FTP simple sur le port 21. Ces deux valeurs sont
+          # fixees ici pour eviter toute variance dans les secrets GitHub.
+          protocol: ftp
+          port: 21
           local-dir: ./frontend/dist/
           # Si le compte FTP a /public_html comme racine, mettre le secret
           # FTP_SERVER_DIR a "/" ; sinon laisser "/public_html/".

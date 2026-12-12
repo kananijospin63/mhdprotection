@@ -41,3 +41,8 @@ frontend/dist/
 frontend/dist-*/
 frontend/vite.config.js.timestamp-*.mjs
 frontend/tmp-*.png
+
+# Archives de deploiement et dumps locaux (jamais dans le depot)
+*.tar.gz
+*.zip
+*.sql

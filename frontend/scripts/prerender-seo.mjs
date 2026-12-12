@@ -140,9 +140,11 @@ async function main() {
     html = html.replace('</head>', `  <!-- SEO pré-rendu : ${escapeHtml(route)} -->\n${tags}\n  </head>`);
 
     // Contenu lisible sans JavaScript pour les crawlers qui n'exécutent pas React.
+    // `<noscript>` garde ce texte indexable tout en l'empêchant de s'afficher
+    // dans un navigateur normal (où React monte immédiatement par-dessus).
     const fallback =
-      `<div class="seo-fallback"><h1>${escapeHtml(metadata.title)}</h1>` +
-      `<p>${escapeHtml(metadata.description)}</p></div>`;
+      `<noscript><div class="seo-fallback"><h1>${escapeHtml(metadata.title)}</h1>` +
+      `<p>${escapeHtml(metadata.description)}</p></div></noscript>`;
     html = html.replace('<div id="root"></div>', `<div id="root">${fallback}</div>`);
 
     const target =
@@ -152,6 +154,40 @@ async function main() {
     // eslint-disable-next-line no-await-in-loop
     await fs.writeFile(target, html, 'utf8');
     generated += 1;
+  }
+
+  // Sitemap et robots : on les ecrit comme fichiers statiques dans dist/.
+  // Cela evite de dependre de mod_proxy sur l'hebergeur (certains renvoient 500
+  // des que le proxy HTTPS n'est pas autorise). L'API reste la source ; en
+  // cas d'indisponibilite, on degrade proprement sans casser le build.
+  try {
+    const sitemap = await fetch(`${apiBase}/sitemap.xml`).then((r) => {
+      if (!r.ok) throw new Error(`${r.status}`);
+      return r.text();
+    });
+    // eslint-disable-next-line no-await-in-loop
+    await fs.writeFile(path.join(distDir, 'sitemap.xml'), sitemap, 'utf8');
+    console.log('[seo] sitemap.xml ecrit dans dist/');
+  } catch (error) {
+    console.warn('[seo] sitemap non genere :', error.message);
+  }
+
+  try {
+    let robots = await fetch(`${apiBase}/robots.txt`).then((r) => {
+      if (!r.ok) throw new Error(`${r.status}`);
+      return r.text();
+    });
+    const canonicalBase = 'https://mhdprotection.org';
+    if (!/^Sitemap:/im.test(robots)) {
+      robots = `${robots.trim()}\n\nSitemap: ${canonicalBase}/sitemap.xml\n`;
+    } else {
+      robots = robots.replace(/^Sitemap:.*$/im, `Sitemap: ${canonicalBase}/sitemap.xml`);
+    }
+    // eslint-disable-next-line no-await-in-loop
+    await fs.writeFile(path.join(distDir, 'robots.txt'), robots, 'utf8');
+    console.log('[seo] robots.txt ecrit dans dist/');
+  } catch (error) {
+    console.warn('[seo] robots non genere :', error.message);
   }
 
   console.log(`[seo] ${generated} page(s) pré-rendue(s) dans dist/`);

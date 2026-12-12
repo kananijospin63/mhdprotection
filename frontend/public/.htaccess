@@ -66,26 +66,11 @@ DirectoryIndex index.html
   # index.html renvoye a la place d'une image (image cassee silencieuse).
   RewriteRule ^(api|uploads|qrcodes)(/|$) - [L]
 
-  # --- 1.3bis sitemap.xml et robots.txt : produits par l'API ----------------
-  # Ces deux fichiers sont generes depuis la base (tableau de bord SEO) et
-  # n'existent pas dans le build statique. Sans ces regles, le repli SPA
-  # renverrait index.html : du HTML a la place d'un XML pour les moteurs.
-  #   - [P] proxy interne si mod_proxy est disponible : l'URL reste celle du
-  #     site (recommandation Google : sitemap sur le meme hote) ;
-  #   - sinon, redirection 301 vers l'API (les robots suivent la redirection).
-  # [P] exige mod_proxy ET mod_proxy_http (mod_proxy seul ne suffit pas à
-  # proxifier une URL https). Sans le second, on bascule en 301 proprement
-  # plutôt que de laisser Apache renvoyer une erreur 500.
-  <IfModule mod_proxy.c>
-    <IfModule mod_proxy_http.c>
-      RewriteRule ^sitemap\.xml$ https://api.mhdprotection.org/api/sitemap.xml [P,L]
-      RewriteRule ^robots\.txt$  https://api.mhdprotection.org/api/robots.txt  [P,L]
-    </IfModule>
-  </IfModule>
-  <IfModule !mod_proxy_http.c>
-    RewriteRule ^sitemap\.xml$ https://api.mhdprotection.org/api/sitemap.xml [R=301,L]
-    RewriteRule ^robots\.txt$  https://api.mhdprotection.org/api/robots.txt  [R=301,L]
-  </IfModule>
+  # --- 1.3bis sitemap.xml et robots.txt ------------------------------------
+  # Ces deux fichiers sont desormais generes comme fichiers STATIQUES dans
+  # dist/ par scripts/prerender-seo.mjs (source = API SEO). La regle 1.2 les
+  # sert donc directement. Ne pas ajouter de regle [P] ici : l'hebergeur
+  # renvoie une erreur 500 des que le proxy HTTPS n'est pas autorise.
 
   # --- 1.4 Routes pre-rendues par scripts/prerender-seo.mjs -----------------
   # Le build genere dist/publications/actualites/index.html. Sans cette regle,

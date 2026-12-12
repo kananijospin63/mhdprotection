@@ -63,7 +63,9 @@ jobs:
           protocol: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
           port: ${{ secrets.FTP_PORT || '21' }}
           local-dir: ./frontend/dist/
-          server-dir: /public_html/
+          # Si le compte FTP a /public_html comme racine, mettre le secret
+          # FTP_SERVER_DIR a "/" ; sinon laisser "/public_html/".
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/public_html/' }}
           # Ne PAS exclure .htaccess : il gere le routage SPA et le SEO.
           exclude: |
             **/.git*

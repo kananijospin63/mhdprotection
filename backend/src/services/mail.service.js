@@ -37,15 +37,25 @@ export function getMailStatus() {
   };
 }
 
-function buildTransport() {
+async function buildTransport() {
   // `nodemailer` est charge a la demande : le backend continue de demarrer si
-  // la dependance optionnelle n'est pas installee.
-  // eslint-disable-next-line global-require, import/no-extraneous-dependencies
-  const nodemailer = require('nodemailer');
+  // la dependance optionnelle n'est pas installee. Import dynamique obligatoire
+  // ici car le projet est en ES Modules (`"type": "module"`).
+  let nodemailer;
+  try {
+    nodemailer = (await import('nodemailer')).default;
+  } catch (error) {
+    throw new Error(
+      'Dependance e-mail absente : installez nodemailer (npm install nodemailer).'
+    );
+  }
   return nodemailer.createTransport({
     host: SMTP.host,
     port: SMTP.port,
     secure: SMTP.secure,
+    // Les panneaux type DirectAdmin utilisent souvent un certificat auto-signe :
+    // on accepte STARTTLS sans verifier le certificat (connexion locale au serveur).
+    tls: { rejectUnauthorized: false },
     auth: SMTP.user ? { user: SMTP.user, pass: SMTP.pass } : undefined,
   });
 }
@@ -63,7 +73,7 @@ export async function sendMail({ to, subject, text, html }) {
   }
 
   try {
-    const transport = buildTransport();
+    const transport = await buildTransport();
     await transport.sendMail({
       from: SMTP.from,
       to,
